@@ -58,6 +58,11 @@ export function Product360({ src, alt, accent, frames, className = "" }: Props) 
     const rad = ((v as number) * Math.PI) / 180;
     return 0.82 + 0.28 * Math.cos(rad);
   });
+  const heroFilter = useTransform(brightness, (b) => `brightness(${b}) saturate(1.12)`);
+  const _unused_brightness = brightness; void _unused_brightness;
+    const rad = ((v as number) * Math.PI) / 180;
+    return 0.82 + 0.28 * Math.cos(rad);
+  });
   const shadowScale = useTransform(yawAll, (v) => {
     const rad = ((v as number) * Math.PI) / 180;
     return 0.7 + 0.3 * Math.abs(Math.cos(rad));
