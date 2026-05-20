@@ -100,10 +100,11 @@ function SwipeCard({ burger, onDecide }: { burger: Burger; onDecide: (a: Action)
         PASSA
       </motion.div>
       <button
-        onClick={() => navigate({ to: "/produto/$id", params: { id: burger.id } })}
-        className="absolute bottom-5 right-5 inline-flex items-center gap-1.5 rounded-full bg-background/80 backdrop-blur border border-border/60 px-3 h-9 text-xs font-semibold hover:border-primary/60 z-10"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => { e.stopPropagation(); navigate({ to: "/produto/$id", params: { id: burger.id } }); }}
+        className="absolute bottom-5 right-5 inline-flex items-center gap-1.5 rounded-full bg-primary text-primary-foreground px-4 h-10 text-xs font-bold uppercase tracking-wider shadow-glow hover:scale-105 transition-transform z-20 touch-manipulation"
       >
-        Ver detalhes <ArrowRight className="h-3 w-3" />
+        Ver detalhes <ArrowRight className="h-3.5 w-3.5" />
       </button>
     </motion.div>
   );
