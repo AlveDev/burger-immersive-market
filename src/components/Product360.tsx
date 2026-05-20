@@ -15,14 +15,21 @@ type Props = {
   className?: string;
 };
 
-// Camadas Z (pão sup, queijo, carne, queijo, pão inf) — simula sanduíche
-const SLICES = [
-  { z: 36, scale: 0.96, opacity: 1, blur: 0 },
-  { z: 18, scale: 0.985, opacity: 0.55, blur: 0.4 },
-  { z: 0, scale: 1, opacity: 1, blur: 0 },
-  { z: -18, scale: 0.985, opacity: 0.55, blur: 0.4 },
-  { z: -36, scale: 0.97, opacity: 1, blur: 0 },
-];
+// Stack denso de camadas finas no eixo Z — vira um "bloco" sólido visto de lado.
+// Camadas das pontas ficam mais escuras/saturadas pra simular sombreamento de borda.
+const SLICE_COUNT = 19;
+const SLICE_DEPTH = 56; // ± px no eixo Z
+const SLICES = Array.from({ length: SLICE_COUNT }, (_, i) => {
+  const t = i / (SLICE_COUNT - 1); // 0..1
+  const z = (t - 0.5) * 2 * SLICE_DEPTH; // -56..+56
+  const edge = Math.abs(t - 0.5) * 2; // 0 centro, 1 borda
+  return {
+    z,
+    scale: 1 - edge * 0.04,
+    opacity: i === Math.floor(SLICE_COUNT / 2) ? 1 : 0.32 + (1 - edge) * 0.35,
+    bright: 0.55 + (1 - edge) * 0.45, // bordas mais escuras
+  };
+});
 
 export function Product360({ src, alt, accent, frames, className = "" }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
