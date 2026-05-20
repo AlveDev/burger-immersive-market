@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { motion, AnimatePresence, useMotionValue, useTransform } from "motion/react";
-import { X, Flame, Star, Plus, RotateCcw } from "lucide-react";
+import { X, Flame, Star, Plus, RotateCcw, ArrowRight } from "lucide-react";
 import { burgers, type Burger } from "@/lib/burgers";
 import { useStore } from "@/lib/store";
+import { Product360 } from "./Product360";
 
 type Action = "like" | "pass";
 
@@ -10,7 +12,7 @@ export function SwipeCatalog() {
   const onAdd = useStore((s) => s.addToCart);
   const [index, setIndex] = useState(0);
   const [liked, setLiked] = useState<string[]>([]);
-  const deck = burgers;
+  const deck = burgers.filter((b) => b.category === "Burguers").slice(0, 8);
   const current = deck[index % deck.length];
   const next = deck[(index + 1) % deck.length];
 
@@ -56,13 +58,14 @@ export function SwipeCatalog() {
       </div>
 
       <div className="mt-4 text-center text-xs text-muted-foreground">
-        Arraste para os lados · {liked.length} adicionados nesta sessão
+        Arraste para os lados · gire o produto · toque para ver detalhes · <span className="text-primary font-semibold">{liked.length}</span> adicionados
       </div>
     </div>
   );
 }
 
 function SwipeCard({ burger, onDecide }: { burger: Burger; onDecide: (a: Action) => void }) {
+  const navigate = useNavigate();
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-220, 0, 220], [-22, 0, 22]);
   const likeOp = useTransform(x, [40, 160], [0, 1]);
@@ -87,20 +90,26 @@ function SwipeCard({ burger, onDecide }: { burger: Burger; onDecide: (a: Action)
         transition: { duration: 0.35 },
       }}
       transition={{ type: "spring", stiffness: 260, damping: 26 }}
-      className="absolute inset-0 cursor-grab active:cursor-grabbing"
+      className="absolute inset-0"
     >
-      <CardFace burger={burger} />
-      <motion.div style={{ opacity: likeOp }} className="absolute top-8 left-8 px-3 py-1 rounded-md border-2 border-accent text-accent font-display text-2xl rotate-[-14deg] bg-background/60 backdrop-blur">
+      <CardFace burger={burger} interactive />
+      <motion.div style={{ opacity: likeOp }} className="absolute top-8 left-8 px-3 py-1 rounded-md border-2 border-accent text-accent font-display text-2xl rotate-[-14deg] bg-background/60 backdrop-blur pointer-events-none">
         QUERO!
       </motion.div>
-      <motion.div style={{ opacity: passOp }} className="absolute top-8 right-8 px-3 py-1 rounded-md border-2 border-destructive text-destructive font-display text-2xl rotate-[14deg] bg-background/60 backdrop-blur">
+      <motion.div style={{ opacity: passOp }} className="absolute top-8 right-8 px-3 py-1 rounded-md border-2 border-destructive text-destructive font-display text-2xl rotate-[14deg] bg-background/60 backdrop-blur pointer-events-none">
         PASSA
       </motion.div>
+      <button
+        onClick={() => navigate({ to: "/produto/$id", params: { id: burger.id } })}
+        className="absolute bottom-5 right-5 inline-flex items-center gap-1.5 rounded-full bg-background/80 backdrop-blur border border-border/60 px-3 h-9 text-xs font-semibold hover:border-primary/60 z-10"
+      >
+        Ver detalhes <ArrowRight className="h-3 w-3" />
+      </button>
     </motion.div>
   );
 }
 
-function CardFace({ burger, dim = false }: { burger: Burger; dim?: boolean }) {
+function CardFace({ burger, dim = false, interactive = false }: { burger: Burger; dim?: boolean; interactive?: boolean }) {
   return (
     <div
       className="relative h-full w-full rounded-3xl overflow-hidden shadow-card preserve-3d border border-border/50"
@@ -108,24 +117,32 @@ function CardFace({ burger, dim = false }: { burger: Burger; dim?: boolean }) {
         background: `radial-gradient(circle at 50% 0%, ${burger.accent}30, transparent 60%), linear-gradient(180deg, oklch(0.22 0.03 50), oklch(0.13 0.02 50))`,
       }}
     >
-      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-72 w-72 rounded-full blur-3xl opacity-60" style={{ background: burger.accent }} />
-      <motion.img
-        src={burger.image}
-        alt={burger.name}
-        className="absolute left-1/2 top-[44%] -translate-x-1/2 -translate-y-1/2 h-[78%] w-auto object-contain drop-shadow-[0_30px_40px_rgba(0,0,0,0.6)] animate-float pointer-events-none"
-        style={{ filter: dim ? "brightness(0.7)" : "none" }}
-      />
+      {interactive && !dim ? (
+        <div className="absolute inset-0 p-8">
+          <Product360 src={burger.image} alt={burger.name} accent={burger.accent} className="h-[60%]" />
+        </div>
+      ) : (
+        <>
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-72 w-72 rounded-full blur-3xl opacity-60" style={{ background: burger.accent }} />
+          <img
+            src={burger.image}
+            alt={burger.name}
+            className="absolute left-1/2 top-[44%] -translate-x-1/2 -translate-y-1/2 h-[78%] w-auto object-contain drop-shadow-[0_30px_40px_rgba(0,0,0,0.6)] animate-float pointer-events-none"
+            style={{ filter: dim ? "brightness(0.7)" : "none" }}
+          />
+        </>
+      )}
       {burger.tag && (
-        <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-background/70 backdrop-blur px-3 py-1 text-[10px] uppercase tracking-widest font-bold border border-border/60">
+        <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-background/70 backdrop-blur px-3 py-1 text-[10px] uppercase tracking-widest font-bold border border-border/60 pointer-events-none">
           <Flame className="h-3 w-3 text-primary" />
           {burger.tag}
         </div>
       )}
-      <div className="absolute top-4 right-4 inline-flex items-center gap-1 rounded-full bg-background/70 backdrop-blur px-3 py-1 text-xs font-semibold border border-border/60">
+      <div className="absolute top-4 right-4 inline-flex items-center gap-1 rounded-full bg-background/70 backdrop-blur px-3 py-1 text-xs font-semibold border border-border/60 pointer-events-none">
         <Star className="h-3 w-3 fill-accent text-accent" />
         {burger.rating.toFixed(1)}
       </div>
-      <div className="absolute inset-x-0 bottom-0 p-6 pt-20 bg-gradient-to-t from-charcoal via-charcoal/95 to-transparent">
+      <div className="absolute inset-x-0 bottom-0 p-6 pt-20 bg-gradient-to-t from-charcoal via-charcoal/95 to-transparent pointer-events-none">
         <div className="flex items-end justify-between gap-3">
           <div>
             <h3 className="font-display text-3xl text-cream leading-tight">{burger.name}</h3>
@@ -135,11 +152,6 @@ function CardFace({ burger, dim = false }: { burger: Burger; dim?: boolean }) {
             <div className="font-display text-3xl text-primary leading-none">R${burger.price}</div>
             <div className="text-[10px] uppercase tracking-widest text-muted-foreground mt-1">{burger.calories} kcal</div>
           </div>
-        </div>
-        <div className="mt-4 flex flex-wrap gap-1.5">
-          {burger.ingredients.map((i) => (
-            <span key={i} className="text-[11px] rounded-full bg-secondary/70 border border-border/40 px-2.5 py-1 text-secondary-foreground">{i}</span>
-          ))}
         </div>
       </div>
     </div>
@@ -155,7 +167,7 @@ function ControlButton({ children, onClick, variant, label }: {
     ghost: "h-12 w-12 bg-card/50 border border-border/40 text-muted-foreground hover:text-foreground",
   }[variant];
   return (
-    <button onClick={onClick} aria-label={label} className={`rounded-full grid place-items-center transition-all active:scale-95 ${styles}`}>
+    <button onClick={onClick} aria-label={label} className={`rounded-full grid place-items-center transition-all active:scale-95 touch-manipulation ${styles}`}>
       {children}
     </button>
   );
