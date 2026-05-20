@@ -3,7 +3,7 @@ import bacon from "@/assets/burger-bacon.png";
 import egg from "@/assets/burger-egg.png";
 import spicy from "@/assets/burger-spicy.png";
 
-export type Category = "Burguers" | "Combos" | "Porções" | "Bebidas" | "Sobremesas" | "Kids";
+export type Category = "Burguers" | "Combos" | "Porções" | "Bebidas" | "Sobremesas" | "Kids" | "Molhos" | "Açaí" | "Milk Shake";
 
 export type Burger = {
   id: string;
