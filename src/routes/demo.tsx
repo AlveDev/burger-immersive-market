@@ -19,11 +19,11 @@ type Scene = {
 };
 
 const SCENES: Scene[] = [
-  { title: "MHouse Burguer · experiência completa", caption: "Em 6 cenas você vê o fluxo Cliente → Admin → Cozinha → Motoboy → Cliente. Use ← → para navegar, espaço para pausar.", device: "intro", url: "", badge: "INTRO", icon: Sparkles, duration: 6000 },
+  { title: "MHouse Burguer · experiência completa", caption: "Em 7 cenas você vê o fluxo Cliente → Admin → Cozinha → Motoboy → Cliente. Use ← → para navegar, espaço para pausar.", device: "intro", url: "", badge: "INTRO", icon: Sparkles, duration: 6000 },
   { title: "1. Cliente explora o catálogo 360°", caption: "Em vez de scroll infinito, o cliente gira cada produto, faz swipe estilo Tinder e decide em segundos.", device: "phone", url: "/", badge: "CLIENTE", icon: Smartphone, duration: 8000 },
   { title: "2. Página do produto persuasiva", caption: "Detalhes, ingredientes, avaliações reais, frete por CEP e compra em 1 toque.", device: "phone", url: "/produto/onion-bacon", badge: "CLIENTE", icon: Smartphone, duration: 8000 },
   { title: "3. Checkout imersivo + pagamento", caption: "Pix copia-e-cola, cartão com bandeira detectada e dinheiro com troco. Tudo em uma única tela.", device: "phone", url: "/checkout", badge: "CLIENTE", icon: Smartphone, duration: 8000 },
-  { title: "4. Pedido entra no painel do admin", caption: "Dashboard com métricas em tempo real, pedidos com urgência visual e atribuição de motoboy em 2 cliques.", device: "desktop", url: "/admin", badge: "ADMIN", icon: Monitor, duration: 9000 },
+  { title: "4. Pedido cai no painel do admin", caption: "Dashboard com métricas em tempo real, pedidos com urgência visual e atribuição de motoboy em 2 cliques.", device: "desktop", url: "/admin?tab=pedidos", badge: "ADMIN", icon: Monitor, duration: 9000 },
   { title: "5. Cozinha recebe o card no KDS", caption: "Kitchen Display System com cronômetro por pedido — o cozinheiro só toca em pronto.", device: "desktop", url: "/admin?tab=cozinha", badge: "COZINHA", icon: Monitor, duration: 8000 },
   { title: "6. Motoboy aceita e sai pra entrega", caption: "App mobile-first: aceitar, navegar via Google Maps, confirmar entrega com 1 toque.", device: "phone-driver", url: "/motoboy", badge: "MOTOBOY", icon: Bike, duration: 8000 },
   { title: "7. Cliente acompanha em tempo real", caption: "Mapa ao vivo com a rota do motoboy, status sincronizado e botão de ligar com um toque.", device: "phone", url: "/pedido/o2", badge: "CLIENTE", icon: Smartphone, duration: 8000 },
