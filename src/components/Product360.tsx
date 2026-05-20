@@ -142,9 +142,7 @@ export function Product360({ src, alt, accent, frames, className = "" }: Props) 
             style={{
               transform: `translateZ(${s.z}px) scale(${s.scale})`,
               opacity: s.opacity,
-              filter: `brightness(${i === 2 ? "var(--b)" : 0.78}) saturate(1.08) ${s.blur ? `blur(${s.blur}px)` : ""}`,
-              // @ts-expect-error custom CSS var bound via motion
-              ["--b" as any]: brightness,
+              filter: `brightness(0.82) saturate(1.05)${s.blur ? ` blur(${s.blur}px)` : ""}`,
               willChange: "transform, opacity, filter",
               backfaceVisibility: "hidden",
             }}
