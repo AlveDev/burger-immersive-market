@@ -60,9 +60,13 @@ const TAB_PERM: Record<Tab, Permission> = {
 function Admin() {
   const currentAdmin = useStore((s) => s.currentAdmin);
   const role = currentAdmin?.role;
-  // Pick first allowed tab
-  const initialTab = (["dashboard", "pedidos", "cardapio", "cozinha", "clientes", "motoboys", "configuracoes"] as Tab[])
-    .find((t) => hasPermission(role, TAB_PERM[t])) ?? "configuracoes";
+  const search = Route.useSearch();
+  // Pick first allowed tab (honor ?tab= when permitted)
+  const allowedOrder = ["dashboard", "pedidos", "cardapio", "cozinha", "clientes", "motoboys", "configuracoes"] as Tab[];
+  const requested = search.tab as Tab | undefined;
+  const initialTab = (requested && allowedOrder.includes(requested) && hasPermission(role, TAB_PERM[requested]))
+    ? requested
+    : (allowedOrder.find((t) => hasPermission(role, TAB_PERM[t])) ?? "configuracoes");
   const [tab, setTab] = useState<Tab>(initialTab);
   const storeOpen = useStore((s) => s.storeOpen);
   const toggleStore = useStore((s) => s.toggleStoreOpen);
