@@ -11,19 +11,22 @@ export const Route = createFileRoute("/demo")({
 type Scene = {
   title: string;
   caption: string;
-  device: "phone" | "desktop" | "phone-driver";
+  device: "phone" | "desktop" | "phone-driver" | "intro";
   url: string;
   badge: string;
   icon: typeof Smartphone;
+  duration: number; // ms
 };
 
 const SCENES: Scene[] = [
-  { title: "1. Cliente explora o catálogo 360°", caption: "Em vez de scroll infinito, o cliente gira cada produto, faz swipe estilo Tinder e decide em segundos.", device: "phone", url: "/", badge: "CLIENTE", icon: Smartphone },
-  { title: "2. Página do produto persuasiva", caption: "Detalhes, ingredientes, avaliações reais, frete por CEP e compra em 1 toque.", device: "phone", url: "/produto/onion-bacon", badge: "CLIENTE", icon: Smartphone },
-  { title: "3. Checkout imersivo + pagamento", caption: "Pix copia-e-cola, cartão com bandeira detectada e dinheiro com troco. Tudo em uma única tela.", device: "phone", url: "/checkout", badge: "CLIENTE", icon: Smartphone },
-  { title: "4. Pedido cai no painel admin", caption: "KDS com cards animados, urgência visual e atribuição de motoboy em 2 cliques.", device: "desktop", url: "/admin", badge: "ADMIN", icon: Monitor },
-  { title: "5. Motoboy aceita e sai pra entrega", caption: "App mobile-first do motoboy: aceitar, navegar via Google Maps, confirmar entrega.", device: "phone-driver", url: "/motoboy", badge: "MOTOBOY", icon: Bike },
-  { title: "6. Cliente vê o pedido chegando em tempo real", caption: "Mapa ao vivo com a rota do motoboy, status sincronizado e botão de ligar com um toque.", device: "phone", url: "/pedido/o2", badge: "CLIENTE", icon: Smartphone },
+  { title: "MHouse Burguer · experiência completa", caption: "Em 6 cenas você vê o fluxo Cliente → Admin → Cozinha → Motoboy → Cliente. Use ← → para navegar, espaço para pausar.", device: "intro", url: "", badge: "INTRO", icon: Sparkles, duration: 6000 },
+  { title: "1. Cliente explora o catálogo 360°", caption: "Em vez de scroll infinito, o cliente gira cada produto, faz swipe estilo Tinder e decide em segundos.", device: "phone", url: "/", badge: "CLIENTE", icon: Smartphone, duration: 8000 },
+  { title: "2. Página do produto persuasiva", caption: "Detalhes, ingredientes, avaliações reais, frete por CEP e compra em 1 toque.", device: "phone", url: "/produto/onion-bacon", badge: "CLIENTE", icon: Smartphone, duration: 8000 },
+  { title: "3. Checkout imersivo + pagamento", caption: "Pix copia-e-cola, cartão com bandeira detectada e dinheiro com troco. Tudo em uma única tela.", device: "phone", url: "/checkout", badge: "CLIENTE", icon: Smartphone, duration: 8000 },
+  { title: "4. Pedido entra no painel do admin", caption: "Dashboard com métricas em tempo real, pedidos com urgência visual e atribuição de motoboy em 2 cliques.", device: "desktop", url: "/admin", badge: "ADMIN", icon: Monitor, duration: 9000 },
+  { title: "5. Cozinha recebe o card no KDS", caption: "Kitchen Display System com cronômetro por pedido — o cozinheiro só toca em pronto.", device: "desktop", url: "/admin?tab=cozinha", badge: "COZINHA", icon: Monitor, duration: 8000 },
+  { title: "6. Motoboy aceita e sai pra entrega", caption: "App mobile-first: aceitar, navegar via Google Maps, confirmar entrega com 1 toque.", device: "phone-driver", url: "/motoboy", badge: "MOTOBOY", icon: Bike, duration: 8000 },
+  { title: "7. Cliente acompanha em tempo real", caption: "Mapa ao vivo com a rota do motoboy, status sincronizado e botão de ligar com um toque.", device: "phone", url: "/pedido/o2", badge: "CLIENTE", icon: Smartphone, duration: 8000 },
 ];
 
 function DemoTour() {
@@ -33,9 +36,9 @@ function DemoTour() {
 
   useEffect(() => {
     if (!playing) return;
-    const t = setTimeout(() => setScene((s) => (s + 1) % SCENES.length), 8000);
+    const t = setTimeout(() => setScene((s) => (s + 1) % SCENES.length), current.duration);
     return () => clearTimeout(t);
-  }, [scene, playing]);
+  }, [scene, playing, current.duration]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -96,7 +99,15 @@ function DemoTour() {
               transition={{ duration: 0.5 }}
               className="order-1 lg:order-2 mx-auto"
             >
-              {current.device === "desktop" ? (
+              {current.device === "intro" ? (
+                <div className="w-[min(70vw,560px)] aspect-square rounded-[44px] bg-gradient-to-br from-primary/30 via-charcoal to-accent/20 border border-border/60 shadow-glow grid place-items-center text-center p-10">
+                  <div>
+                    <Sparkles className="h-14 w-14 text-primary mx-auto" />
+                    <h3 className="font-display text-5xl mt-6 text-primary">MHouse</h3>
+                    <p className="text-muted-foreground mt-2 uppercase tracking-[0.3em] text-xs">Burguer · demonstração ao vivo</p>
+                  </div>
+                </div>
+              ) : current.device === "desktop" ? (
                 <div className="w-[min(70vw,720px)] aspect-[16/10] rounded-2xl bg-charcoal border-[8px] border-charcoal shadow-glow overflow-hidden">
                   <iframe key={current.url} src={current.url} title={current.title} className="w-full h-full bg-background" />
                 </div>

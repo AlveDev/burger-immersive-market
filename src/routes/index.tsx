@@ -5,6 +5,7 @@ import { Header } from "@/components/Header";
 import { SwipeCatalog } from "@/components/SwipeCatalog";
 import { MenuGrid } from "@/components/MenuGrid";
 import { useStore, cartSelectors } from "@/lib/store";
+import { STORE_INFO } from "@/lib/store-info";
 import heroBg from "@/assets/hero-bg.jpg";
 
 export const Route = createFileRoute("/")({
@@ -184,15 +185,26 @@ function Home() {
       </section>
 
       <footer className="border-t border-border/60 py-10">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 text-sm text-muted-foreground">
-          <div className="flex items-center gap-2">
-            <Flame className="h-4 w-4 text-primary" />
-            MHouse Burguer · {new Date().getFullYear()}
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 grid gap-8 md:grid-cols-3 text-sm text-muted-foreground">
+          <div>
+            <div className="flex items-center gap-2 text-foreground"><Flame className="h-4 w-4 text-primary" /> {STORE_INFO.name}</div>
+            <p className="mt-2 text-xs">{STORE_INFO.tagline}</p>
+            <div className="mt-3 inline-flex items-center gap-1 text-xs"><Star className="h-3 w-3 fill-accent text-accent" /> {STORE_INFO.rating.toFixed(1)} · {STORE_INFO.cashbackPercent}% cashback · pedido mín. R${STORE_INFO.minOrder}</div>
           </div>
-          <div className="flex items-center gap-6">
-            <a href="#" className="hover:text-foreground">Instagram</a>
-            <a href="#" className="hover:text-foreground">WhatsApp</a>
-            <a href="#" className="hover:text-foreground">Como chegar</a>
+          <div>
+            <div className="flex items-center gap-2 text-foreground"><Clock className="h-4 w-4 text-primary" /> Horário</div>
+            <p className="mt-2 text-xs">{STORE_INFO.hours.days} · {STORE_INFO.hours.open} às {STORE_INFO.hours.close}</p>
+            <div className="mt-3 flex items-center gap-2 text-foreground"><MapPin className="h-4 w-4 text-primary" /> Localização</div>
+            <p className="mt-2 text-xs">{STORE_INFO.address.street} · {STORE_INFO.address.city}/{STORE_INFO.address.state}</p>
+          </div>
+          <div>
+            <div className="flex items-center gap-2 text-foreground"><Truck className="h-4 w-4 text-primary" /> Entrega em ~{STORE_INFO.delivery.avgMinutes}min</div>
+            <div className="mt-3 flex items-center gap-4 text-xs">
+              <a href={STORE_INFO.instagram} target="_blank" rel="noreferrer" className="hover:text-foreground">Instagram</a>
+              <a href={`https://wa.me/${STORE_INFO.whatsapp}`} target="_blank" rel="noreferrer" className="hover:text-foreground">WhatsApp</a>
+              <a href={STORE_INFO.instadelivery} target="_blank" rel="noreferrer" className="hover:text-foreground">Instadelivery</a>
+            </div>
+            <p className="mt-4 text-[10px] uppercase tracking-widest">© {new Date().getFullYear()} {STORE_INFO.name}</p>
           </div>
         </div>
       </footer>
