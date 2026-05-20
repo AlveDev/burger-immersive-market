@@ -15,14 +15,21 @@ type Props = {
   className?: string;
 };
 
-// Camadas Z (pão sup, queijo, carne, queijo, pão inf) — simula sanduíche
-const SLICES = [
-  { z: 36, scale: 0.96, opacity: 1, blur: 0 },
-  { z: 18, scale: 0.985, opacity: 0.55, blur: 0.4 },
-  { z: 0, scale: 1, opacity: 1, blur: 0 },
-  { z: -18, scale: 0.985, opacity: 0.55, blur: 0.4 },
-  { z: -36, scale: 0.97, opacity: 1, blur: 0 },
-];
+// Stack denso de camadas finas no eixo Z — vira um "bloco" sólido visto de lado.
+// Camadas das pontas ficam mais escuras/saturadas pra simular sombreamento de borda.
+const SLICE_COUNT = 19;
+const SLICE_DEPTH = 56; // ± px no eixo Z
+const SLICES = Array.from({ length: SLICE_COUNT }, (_, i) => {
+  const t = i / (SLICE_COUNT - 1); // 0..1
+  const z = (t - 0.5) * 2 * SLICE_DEPTH; // -56..+56
+  const edge = Math.abs(t - 0.5) * 2; // 0 centro, 1 borda
+  return {
+    z,
+    scale: 1 - edge * 0.04,
+    opacity: i === Math.floor(SLICE_COUNT / 2) ? 1 : 0.32 + (1 - edge) * 0.35,
+    bright: 0.55 + (1 - edge) * 0.45, // bordas mais escuras
+  };
+});
 
 export function Product360({ src, alt, accent, frames, className = "" }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -136,14 +143,14 @@ export function Product360({ src, alt, accent, frames, className = "" }: Props) 
           <motion.img
             key={i}
             src={currentSrc}
-            alt={i === 2 ? alt : ""}
+            alt={i === Math.floor(SLICE_COUNT / 2) ? alt : ""}
             draggable={false}
-            aria-hidden={i !== 2}
+            aria-hidden={i !== Math.floor(SLICE_COUNT / 2)}
             className="absolute inset-0 h-full w-full object-contain pointer-events-none"
             style={{
               transform: `translateZ(${s.z}px) scale(${s.scale})`,
               opacity: s.opacity,
-              filter: `brightness(0.82) saturate(1.05)${s.blur ? ` blur(${s.blur}px)` : ""}`,
+              filter: `brightness(${s.bright}) saturate(1.08)`,
               willChange: "transform, opacity, filter",
               backfaceVisibility: "hidden",
             }}
@@ -159,6 +166,10 @@ export function Product360({ src, alt, accent, frames, className = "" }: Props) 
           style={{ filter: heroFilter as unknown as string, willChange: "transform, filter" }}
         />
       </motion.div>
+
+      {/* Vapor/steam — vida em cima do produto */}
+      <Steam />
+
 
       {/* Selo 360 */}
       <div className="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 px-3 h-8 rounded-full bg-background/70 backdrop-blur border border-border/60 text-[10px] uppercase tracking-widest font-bold pointer-events-none">
@@ -178,3 +189,21 @@ export function Product360({ src, alt, accent, frames, className = "" }: Props) 
     </div>
   );
 }
+
+// Vapor/steam — três traços subindo, dão sensação de produto quente e vivo
+function Steam() {
+  return (
+    <div className="pointer-events-none absolute left-1/2 top-[10%] -translate-x-1/2 flex gap-3 opacity-60 mix-blend-screen">
+      {[0, 0.6, 1.2].map((d, i) => (
+        <motion.span
+          key={i}
+          initial={{ y: 10, opacity: 0, scale: 0.9 }}
+          animate={{ y: [-2, -38, -64], opacity: [0, 0.55, 0], scale: [0.9, 1.15, 1.4] }}
+          transition={{ duration: 3.4, repeat: Infinity, delay: d, ease: "easeOut" }}
+          className="block h-10 w-3 rounded-full bg-white/70 blur-md"
+        />
+      ))}
+    </div>
+  );
+}
+
