@@ -155,7 +155,7 @@ export function Product360({ src, alt, accent, frames, className = "" }: Props) 
           aria-hidden
           draggable={false}
           className="absolute inset-0 h-full w-full object-contain pointer-events-none drop-shadow-[0_30px_40px_rgba(0,0,0,0.7)]"
-          style={{ filter: "saturate(1.1)", willChange: "transform" }}
+          style={{ filter: useTransform(brightness, (b) => `brightness(${b}) saturate(1.12)`) as unknown as string, willChange: "transform, filter" }}
         />
       </motion.div>
 
