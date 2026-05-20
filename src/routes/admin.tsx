@@ -1,50 +1,51 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { motion } from "motion/react";
 import {
   TrendingUp, DollarSign, ShoppingBag, Users, Flame, Clock,
-  ArrowUpRight, Package, ChefHat, Settings, BarChart3, Eye, EyeOff,
+  ArrowUpRight, Package, ChefHat, Settings, BarChart3, Eye, Bike,
+  Search, Filter, Plus, Edit, Trash2, MoreVertical, MapPin, Phone,
+  Bell, Store, CreditCard, Truck, Save, Pause, Play, Star, Award,
 } from "lucide-react";
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid,
-  BarChart, Bar,
+  BarChart, Bar, PieChart, Pie, Cell,
 } from "recharts";
 import { burgers } from "@/lib/burgers";
+import { useStore, type OrderStatus } from "@/lib/store";
 
 export const Route = createFileRoute("/admin")({
-  head: () => ({
-    meta: [
-      { title: "Admin — MHouse Burguer" },
-      { name: "description", content: "Painel administrativo MHouse." },
-    ],
-  }),
+  head: () => ({ meta: [{ title: "Admin — MHouse Burguer" }] }),
   component: Admin,
 });
 
+type Tab = "dashboard" | "pedidos" | "cardapio" | "cozinha" | "clientes" | "motoboys" | "configuracoes";
+
 const sales = [
   { d: "Seg", v: 1240 }, { d: "Ter", v: 1580 }, { d: "Qua", v: 1320 },
-  { d: "Qui", v: 1890 }, { d: "Sex", v: 2840 }, { d: "Sáb", v: 3420 },
-  { d: "Dom", v: 2980 },
+  { d: "Qui", v: 1890 }, { d: "Sex", v: 2840 }, { d: "Sáb", v: 3420 }, { d: "Dom", v: 2980 },
 ];
-const topSelling = burgers.map((b, i) => ({
-  name: b.name.split(" ")[0],
-  pedidos: 240 - i * 38,
-}));
-
-const recentOrders = [
-  { id: "#3421", cliente: "Lucas M.", itens: 2, total: 48, status: "Preparando", time: "2 min" },
-  { id: "#3420", cliente: "Ana B.", itens: 3, total: 72, status: "Saiu p/ entrega", time: "8 min" },
-  { id: "#3419", cliente: "Pedro S.", itens: 1, total: 24, status: "Entregue", time: "15 min" },
-  { id: "#3418", cliente: "Maria L.", itens: 4, total: 96, status: "Entregue", time: "28 min" },
-  { id: "#3417", cliente: "João R.", itens: 2, total: 54, status: "Entregue", time: "42 min" },
+const hourly = Array.from({ length: 8 }, (_, i) => ({ h: `${18 + i}h`, p: Math.round(8 + Math.random() * 22) }));
+const channelData = [
+  { name: "App", value: 62, color: "oklch(0.68 0.21 38)" },
+  { name: "WhatsApp", value: 24, color: "oklch(0.82 0.18 88)" },
+  { name: "Salão", value: 14, color: "oklch(0.55 0.18 25)" },
 ];
 
-const statusColor = {
+const statusColor: Record<OrderStatus, string> = {
+  "Recebido": "bg-secondary text-foreground border-border",
   "Preparando": "bg-accent/20 text-accent border-accent/40",
-  "Saiu p/ entrega": "bg-primary/20 text-primary border-primary/40",
+  "Pronto": "bg-cheese/20 text-cheese border-cheese/40",
+  "Em rota": "bg-primary/20 text-primary border-primary/40",
   "Entregue": "bg-secondary text-muted-foreground border-border",
-} as const;
+  "Cancelado": "bg-destructive/20 text-destructive border-destructive/40",
+};
 
 function Admin() {
+  const [tab, setTab] = useState<Tab>("dashboard");
+  const storeOpen = useStore((s) => s.storeOpen);
+  const toggleStore = useStore((s) => s.toggleStoreOpen);
+
   return (
     <div className="min-h-screen flex bg-background">
       {/* Sidebar */}
@@ -60,18 +61,20 @@ function Admin() {
         </Link>
 
         <nav className="space-y-1 text-sm">
-          {[
-            { i: BarChart3, l: "Dashboard", active: true },
-            { i: ShoppingBag, l: "Pedidos" },
-            { i: Package, l: "Cardápio" },
-            { i: ChefHat, l: "Cozinha" },
-            { i: Users, l: "Clientes" },
-            { i: Settings, l: "Configurações" },
-          ].map((it) => (
+          {([
+            { i: BarChart3, l: "Dashboard", k: "dashboard" },
+            { i: ShoppingBag, l: "Pedidos", k: "pedidos" },
+            { i: Package, l: "Cardápio", k: "cardapio" },
+            { i: ChefHat, l: "Cozinha", k: "cozinha" },
+            { i: Users, l: "Clientes", k: "clientes" },
+            { i: Bike, l: "Motoboys", k: "motoboys" },
+            { i: Settings, l: "Configurações", k: "configuracoes" },
+          ] as { i: typeof BarChart3; l: string; k: Tab }[]).map((it) => (
             <button
-              key={it.l}
+              key={it.k}
+              onClick={() => setTab(it.k)}
               className={`w-full flex items-center gap-3 px-3 h-10 rounded-lg transition ${
-                it.active
+                tab === it.k
                   ? "bg-primary/10 text-primary border border-primary/30"
                   : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
               }`}
@@ -82,173 +85,497 @@ function Admin() {
           ))}
         </nav>
 
-        <div className="mt-auto rounded-xl bg-gradient-ember p-4 text-primary-foreground">
-          <div className="font-display text-lg leading-tight">Loja aberta</div>
-          <div className="text-xs opacity-80 mt-1">Encerra em 4h 12min</div>
-          <button className="mt-3 w-full rounded-md bg-charcoal/30 hover:bg-charcoal/50 text-xs font-semibold h-8 backdrop-blur">
-            Pausar pedidos
+        <div className={`mt-auto rounded-xl p-4 ${storeOpen ? "bg-gradient-ember text-primary-foreground" : "bg-secondary"}`}>
+          <div className="font-display text-lg leading-tight">{storeOpen ? "Loja aberta" : "Loja fechada"}</div>
+          <div className="text-xs opacity-80 mt-1">{storeOpen ? "Encerra em 4h 12min" : "Abrir manualmente"}</div>
+          <button onClick={toggleStore} className="mt-3 w-full rounded-md bg-charcoal/30 hover:bg-charcoal/50 text-xs font-semibold h-8 backdrop-blur flex items-center justify-center gap-1.5">
+            {storeOpen ? <><Pause className="h-3 w-3" /> Pausar pedidos</> : <><Play className="h-3 w-3" /> Abrir loja</>}
           </button>
         </div>
       </aside>
 
+      {/* Mobile tab bar */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-card border-t border-border flex overflow-x-auto">
+        {([
+          { i: BarChart3, k: "dashboard" }, { i: ShoppingBag, k: "pedidos" },
+          { i: Package, k: "cardapio" }, { i: ChefHat, k: "cozinha" },
+          { i: Users, k: "clientes" }, { i: Bike, k: "motoboys" },
+          { i: Settings, k: "configuracoes" },
+        ] as { i: typeof BarChart3; k: Tab }[]).map((it) => (
+          <button key={it.k} onClick={() => setTab(it.k)} className={`flex-1 min-w-[64px] h-14 grid place-items-center ${tab === it.k ? "text-primary" : "text-muted-foreground"}`}>
+            <it.i className="h-5 w-5" />
+          </button>
+        ))}
+      </div>
+
       {/* Main */}
-      <main className="flex-1 min-w-0">
-        <header className="h-16 border-b border-border flex items-center justify-between px-6">
+      <main className="flex-1 min-w-0 pb-16 lg:pb-0">
+        <header className="h-16 border-b border-border flex items-center justify-between px-4 sm:px-6 sticky top-0 bg-background/80 backdrop-blur z-30">
           <div>
-            <h1 className="font-display text-2xl">Olá, Mateus 👋</h1>
-            <p className="text-xs text-muted-foreground">Resumo de hoje · sexta-feira</p>
+            <h1 className="font-display text-xl sm:text-2xl">{tabTitle(tab)}</h1>
+            <p className="text-xs text-muted-foreground hidden sm:block">{tabSubtitle(tab)}</p>
           </div>
           <div className="flex items-center gap-3">
-            <button className="h-9 px-3 rounded-lg border border-border text-sm flex items-center gap-2 hover:border-primary/60">
-              <Eye className="h-4 w-4" /> Ver storefront
+            <button className="relative h-9 w-9 grid place-items-center rounded-lg border border-border hover:border-primary/60">
+              <Bell className="h-4 w-4" />
+              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-primary" />
             </button>
+            <Link to="/" className="h-9 px-3 rounded-lg border border-border text-sm flex items-center gap-2 hover:border-primary/60">
+              <Eye className="h-4 w-4" /> <span className="hidden sm:inline">Storefront</span>
+            </Link>
             <div className="h-9 w-9 rounded-full bg-gradient-ember grid place-items-center font-bold text-primary-foreground">M</div>
           </div>
         </header>
 
-        <div className="p-6 space-y-6">
-          {/* Stats */}
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[
-              { i: DollarSign, l: "Faturamento hoje", v: "R$ 2.840", d: "+18% vs ontem", up: true },
-              { i: ShoppingBag, l: "Pedidos", v: "47", d: "+12 vs ontem", up: true },
-              { i: Clock, l: "Tempo médio", v: "28min", d: "-3min vs ontem", up: true },
-              { i: TrendingUp, l: "Ticket médio", v: "R$ 60,42", d: "+R$ 4 vs ontem", up: true },
-            ].map((s, i) => (
-              <motion.div
-                key={s.l}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.05 }}
-                className="rounded-2xl border border-border bg-card p-5"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary grid place-items-center">
-                    <s.i className="h-4 w-4" />
-                  </div>
-                  <ArrowUpRight className="h-4 w-4 text-accent" />
-                </div>
-                <div className="mt-4 font-display text-3xl">{s.v}</div>
-                <div className="text-xs text-muted-foreground mt-1">{s.l}</div>
-                <div className="text-[11px] mt-2 text-accent">{s.d}</div>
-              </motion.div>
-            ))}
-          </div>
-
-          {/* Charts */}
-          <div className="grid lg:grid-cols-3 gap-4">
-            <div className="lg:col-span-2 rounded-2xl border border-border bg-card p-5">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h3 className="font-semibold">Vendas na semana</h3>
-                  <p className="text-xs text-muted-foreground">Receita por dia (R$)</p>
-                </div>
-                <div className="text-right">
-                  <div className="font-display text-2xl text-primary">R$ 15.270</div>
-                  <div className="text-[11px] text-accent">+24% vs semana anterior</div>
-                </div>
-              </div>
-              <ResponsiveContainer width="100%" height={240}>
-                <AreaChart data={sales}>
-                  <defs>
-                    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="oklch(0.68 0.21 38)" stopOpacity={0.6} />
-                      <stop offset="95%" stopColor="oklch(0.68 0.21 38)" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.3 0.03 50)" vertical={false} />
-                  <XAxis dataKey="d" stroke="oklch(0.72 0.04 80)" fontSize={11} tickLine={false} axisLine={false} />
-                  <YAxis stroke="oklch(0.72 0.04 80)" fontSize={11} tickLine={false} axisLine={false} />
-                  <Tooltip
-                    contentStyle={{
-                      background: "oklch(0.21 0.025 50)",
-                      border: "1px solid oklch(0.3 0.03 50)",
-                      borderRadius: 12,
-                    }}
-                  />
-                  <Area type="monotone" dataKey="v" stroke="oklch(0.68 0.21 38)" strokeWidth={2} fill="url(#g)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className="rounded-2xl border border-border bg-card p-5">
-              <h3 className="font-semibold">Mais vendidos</h3>
-              <p className="text-xs text-muted-foreground mb-4">Últimos 7 dias</p>
-              <ResponsiveContainer width="100%" height={240}>
-                <BarChart data={topSelling} layout="vertical" margin={{ left: 10 }}>
-                  <XAxis type="number" hide />
-                  <YAxis dataKey="name" type="category" stroke="oklch(0.72 0.04 80)" fontSize={11} tickLine={false} axisLine={false} width={60} />
-                  <Tooltip
-                    contentStyle={{
-                      background: "oklch(0.21 0.025 50)",
-                      border: "1px solid oklch(0.3 0.03 50)",
-                      borderRadius: 12,
-                    }}
-                  />
-                  <Bar dataKey="pedidos" fill="oklch(0.82 0.18 88)" radius={[0, 8, 8, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          {/* Orders + Menu management */}
-          <div className="grid lg:grid-cols-3 gap-4">
-            <div className="lg:col-span-2 rounded-2xl border border-border bg-card overflow-hidden">
-              <div className="p-5 border-b border-border flex items-center justify-between">
-                <div>
-                  <h3 className="font-semibold">Pedidos em andamento</h3>
-                  <p className="text-xs text-muted-foreground">Atualizado em tempo real</p>
-                </div>
-                <button className="text-xs text-primary hover:underline">Ver todos</button>
-              </div>
-              <div className="divide-y divide-border">
-                {recentOrders.map((o) => (
-                  <div key={o.id} className="p-4 flex items-center gap-4 hover:bg-secondary/40 transition">
-                    <div className="font-mono text-xs text-muted-foreground w-14">{o.id}</div>
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold text-sm">{o.cliente}</div>
-                      <div className="text-xs text-muted-foreground">{o.itens} itens · há {o.time}</div>
-                    </div>
-                    <div className="font-display text-lg text-primary w-20 text-right">R${o.total}</div>
-                    <span className={`text-[10px] uppercase tracking-wider font-bold px-2.5 py-1 rounded-full border ${statusColor[o.status as keyof typeof statusColor]}`}>
-                      {o.status}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-border bg-card p-5">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h3 className="font-semibold">Cardápio</h3>
-                  <p className="text-xs text-muted-foreground">{burgers.length} itens ativos</p>
-                </div>
-                <button className="text-xs rounded-full bg-primary text-primary-foreground px-3 h-7 font-semibold">+ Novo</button>
-              </div>
-              <div className="space-y-2">
-                {burgers.map((b) => (
-                  <div key={b.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-secondary/60">
-                    <div
-                      className="h-10 w-10 rounded-lg shrink-0 grid place-items-center"
-                      style={{ background: `radial-gradient(circle, ${b.accent}40, transparent)` }}
-                    >
-                      <img src={b.image} alt="" className="h-9 w-9 object-contain" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-semibold truncate">{b.name}</div>
-                      <div className="text-[11px] text-muted-foreground">R${b.price} · {b.calories}kcal</div>
-                    </div>
-                    <button className="text-muted-foreground hover:text-foreground">
-                      <Eye className="h-4 w-4" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+        <div className="p-4 sm:p-6">
+          {tab === "dashboard" && <DashboardTab />}
+          {tab === "pedidos" && <PedidosTab />}
+          {tab === "cardapio" && <CardapioTab />}
+          {tab === "cozinha" && <CozinhaTab />}
+          {tab === "clientes" && <ClientesTab />}
+          {tab === "motoboys" && <MotoboysTab />}
+          {tab === "configuracoes" && <ConfigTab />}
         </div>
       </main>
+    </div>
+  );
+}
+
+function tabTitle(t: Tab) {
+  return {
+    dashboard: "Olá, Mateus 👋", pedidos: "Pedidos", cardapio: "Cardápio",
+    cozinha: "Cozinha — Tela do KDS", clientes: "Clientes", motoboys: "Motoboys",
+    configuracoes: "Configurações",
+  }[t];
+}
+function tabSubtitle(t: Tab) {
+  return {
+    dashboard: "Resumo de hoje", pedidos: "Gerencie todos os pedidos",
+    cardapio: "Adicione e edite produtos", cozinha: "Atualize o status em tempo real",
+    clientes: "Sua base e seus melhores", motoboys: "Equipe de entrega",
+    configuracoes: "Loja, pagamentos e entregas",
+  }[t];
+}
+
+/* ───────── DASHBOARD ───────── */
+function DashboardTab() {
+  const orders = useStore((s) => s.orders);
+  const totalToday = orders.filter((o) => Date.now() - o.createdAt < 86400000).reduce((a, o) => a + o.total, 0);
+  const top = burgers.map((b, i) => ({ name: b.name.split(" ")[0], pedidos: 240 - i * 38 }));
+
+  return (
+    <div className="space-y-6">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { i: DollarSign, l: "Faturamento hoje", v: `R$ ${totalToday.toFixed(0)}`, d: "+18% vs ontem" },
+          { i: ShoppingBag, l: "Pedidos", v: orders.length.toString(), d: "+12 vs ontem" },
+          { i: Clock, l: "Tempo médio", v: "28min", d: "-3min vs ontem" },
+          { i: TrendingUp, l: "Ticket médio", v: "R$ 60,42", d: "+R$ 4 vs ontem" },
+        ].map((s, i) => (
+          <motion.div key={s.l} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="rounded-2xl border border-border bg-card p-5">
+            <div className="flex items-center justify-between">
+              <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary grid place-items-center"><s.i className="h-4 w-4" /></div>
+              <ArrowUpRight className="h-4 w-4 text-accent" />
+            </div>
+            <div className="mt-4 font-display text-3xl">{s.v}</div>
+            <div className="text-xs text-muted-foreground mt-1">{s.l}</div>
+            <div className="text-[11px] mt-2 text-accent">{s.d}</div>
+          </motion.div>
+        ))}
+      </div>
+
+      <div className="grid lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 rounded-2xl border border-border bg-card p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h3 className="font-semibold">Vendas na semana</h3>
+              <p className="text-xs text-muted-foreground">Receita por dia (R$)</p>
+            </div>
+            <div className="text-right">
+              <div className="font-display text-2xl text-primary">R$ 15.270</div>
+              <div className="text-[11px] text-accent">+24% vs semana anterior</div>
+            </div>
+          </div>
+          <ResponsiveContainer width="100%" height={240}>
+            <AreaChart data={sales}>
+              <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="oklch(0.68 0.21 38)" stopOpacity={0.6} />
+                <stop offset="95%" stopColor="oklch(0.68 0.21 38)" stopOpacity={0} />
+              </linearGradient></defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.3 0.03 50)" vertical={false} />
+              <XAxis dataKey="d" stroke="oklch(0.72 0.04 80)" fontSize={11} tickLine={false} axisLine={false} />
+              <YAxis stroke="oklch(0.72 0.04 80)" fontSize={11} tickLine={false} axisLine={false} />
+              <Tooltip contentStyle={{ background: "oklch(0.21 0.025 50)", border: "1px solid oklch(0.3 0.03 50)", borderRadius: 12 }} />
+              <Area type="monotone" dataKey="v" stroke="oklch(0.68 0.21 38)" strokeWidth={2} fill="url(#g)" />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <h3 className="font-semibold">Canais de venda</h3>
+          <p className="text-xs text-muted-foreground mb-4">Origem dos pedidos</p>
+          <ResponsiveContainer width="100%" height={200}>
+            <PieChart>
+              <Pie data={channelData} dataKey="value" innerRadius={50} outerRadius={80} paddingAngle={3}>
+                {channelData.map((c) => <Cell key={c.name} fill={c.color} />)}
+              </Pie>
+              <Tooltip contentStyle={{ background: "oklch(0.21 0.025 50)", border: "1px solid oklch(0.3 0.03 50)", borderRadius: 12 }} />
+            </PieChart>
+          </ResponsiveContainer>
+          <div className="space-y-1.5 mt-3 text-xs">
+            {channelData.map((c) => (
+              <div key={c.name} className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="h-2 w-2 rounded-full" style={{ background: c.color }} />{c.name}
+                </div>
+                <span className="font-semibold">{c.value}%</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-4">
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <h3 className="font-semibold">Mais vendidos</h3>
+          <p className="text-xs text-muted-foreground mb-4">Últimos 7 dias</p>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={top} layout="vertical" margin={{ left: 10 }}>
+              <XAxis type="number" hide />
+              <YAxis dataKey="name" type="category" stroke="oklch(0.72 0.04 80)" fontSize={11} tickLine={false} axisLine={false} width={70} />
+              <Tooltip contentStyle={{ background: "oklch(0.21 0.025 50)", border: "1px solid oklch(0.3 0.03 50)", borderRadius: 12 }} />
+              <Bar dataKey="pedidos" fill="oklch(0.82 0.18 88)" radius={[0, 8, 8, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <h3 className="font-semibold">Pedidos por horário</h3>
+          <p className="text-xs text-muted-foreground mb-4">Hoje</p>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={hourly}>
+              <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.3 0.03 50)" vertical={false} />
+              <XAxis dataKey="h" stroke="oklch(0.72 0.04 80)" fontSize={11} />
+              <YAxis stroke="oklch(0.72 0.04 80)" fontSize={11} />
+              <Tooltip contentStyle={{ background: "oklch(0.21 0.025 50)", border: "1px solid oklch(0.3 0.03 50)", borderRadius: 12 }} />
+              <Bar dataKey="p" fill="oklch(0.68 0.21 38)" radius={[8, 8, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ───────── PEDIDOS ───────── */
+function PedidosTab() {
+  const orders = useStore((s) => s.orders);
+  const setStatus = useStore((s) => s.setOrderStatus);
+  const drivers = useStore((s) => s.drivers);
+  const [filter, setFilter] = useState<OrderStatus | "all">("all");
+  const filtered = orders.filter((o) => filter === "all" || o.status === filter);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <input placeholder="Buscar pedido, cliente..." className="w-full h-10 rounded-lg bg-card border border-border pl-9 pr-3 text-sm outline-none focus:border-primary" />
+        </div>
+        {(["all", "Recebido", "Preparando", "Pronto", "Em rota", "Entregue"] as const).map((f) => (
+          <button key={f} onClick={() => setFilter(f)} className={`px-3 h-9 rounded-full text-xs font-semibold border ${filter === f ? "bg-primary text-primary-foreground border-primary" : "border-border text-muted-foreground hover:text-foreground"}`}>
+            {f === "all" ? "Todos" : f}
+          </button>
+        ))}
+      </div>
+
+      <div className="space-y-3">
+        {filtered.map((o) => (
+          <div key={o.id} className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+            <div className="flex items-start justify-between gap-3 flex-wrap">
+              <div className="flex items-center gap-3">
+                <div className="h-12 w-12 rounded-xl bg-primary/10 grid place-items-center text-primary font-display text-lg">{o.code.slice(1, 3)}</div>
+                <div>
+                  <div className="font-semibold">{o.code} · {o.customer.name}</div>
+                  <div className="text-xs text-muted-foreground">{o.items.length} itens · {Math.floor((Date.now() - o.createdAt) / 60000)}min · {o.payment}</div>
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="font-display text-2xl text-primary">R${o.total.toFixed(2)}</div>
+                <span className={`text-[10px] uppercase tracking-wider font-bold px-2.5 py-1 rounded-full border ${statusColor[o.status]}`}>{o.status}</span>
+              </div>
+            </div>
+            <div className="mt-3 text-xs text-muted-foreground flex items-center gap-1.5">
+              <MapPin className="h-3 w-3" /> {o.customer.address}
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {o.status === "Recebido" && <button onClick={() => setStatus(o.id, "Preparando")} className="text-xs h-8 px-3 rounded-full bg-accent text-accent-foreground font-semibold">→ Preparar</button>}
+              {o.status === "Preparando" && <button onClick={() => setStatus(o.id, "Pronto")} className="text-xs h-8 px-3 rounded-full bg-cheese text-charcoal font-semibold">→ Pronto</button>}
+              {o.status === "Pronto" && (
+                <select onChange={(e) => setStatus(o.id, "Em rota", e.target.value)} className="text-xs h-8 px-3 rounded-full bg-primary text-primary-foreground font-semibold">
+                  <option>Atribuir motoboy...</option>
+                  {drivers.filter((d) => d.online).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                </select>
+              )}
+              {o.status === "Em rota" && <button onClick={() => setStatus(o.id, "Entregue")} className="text-xs h-8 px-3 rounded-full bg-secondary font-semibold">→ Entregue</button>}
+              <Link to="/pedido/$id" params={{ id: o.id }} className="text-xs h-8 px-3 rounded-full border border-border flex items-center gap-1.5 hover:border-primary/60">
+                <Eye className="h-3 w-3" /> Detalhes
+              </Link>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ───────── CARDÁPIO ───────── */
+function CardapioTab() {
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-4">
+        <div className="relative w-72">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <input placeholder="Buscar produto..." className="w-full h-10 rounded-lg bg-card border border-border pl-9 pr-3 text-sm outline-none" />
+        </div>
+        <button className="rounded-full bg-primary text-primary-foreground h-10 px-5 text-sm font-semibold flex items-center gap-2 shadow-glow">
+          <Plus className="h-4 w-4" /> Novo produto
+        </button>
+      </div>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {burgers.map((b) => (
+          <div key={b.id} className="rounded-2xl border border-border bg-card overflow-hidden">
+            <div className="relative aspect-[16/10]" style={{ background: `radial-gradient(circle at 50% 60%, ${b.accent}40, transparent 65%)` }}>
+              <img src={b.image} alt={b.name} className="absolute inset-0 m-auto h-[88%] object-contain" />
+              <div className="absolute top-2 right-2 flex gap-1">
+                <button className="h-7 w-7 rounded-md bg-background/70 backdrop-blur grid place-items-center hover:bg-primary hover:text-primary-foreground"><Edit className="h-3 w-3" /></button>
+                <button className="h-7 w-7 rounded-md bg-background/70 backdrop-blur grid place-items-center hover:bg-destructive hover:text-destructive-foreground"><Trash2 className="h-3 w-3" /></button>
+              </div>
+            </div>
+            <div className="p-4">
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="font-semibold">{b.name}</h3>
+                  <p className="text-xs text-muted-foreground line-clamp-1">{b.description}</p>
+                </div>
+                <div className="font-display text-lg text-primary">R${b.price}</div>
+              </div>
+              <div className="mt-3 flex items-center justify-between text-xs">
+                <label className="inline-flex items-center gap-2"><input type="checkbox" defaultChecked className="accent-primary" /> Disponível</label>
+                <span className="text-muted-foreground">{b.calories} kcal · {b.prepMin}min</span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ───────── COZINHA (KDS) ───────── */
+function CozinhaTab() {
+  const orders = useStore((s) => s.orders.filter((o) => o.status === "Preparando" || o.status === "Recebido"));
+  const setStatus = useStore((s) => s.setOrderStatus);
+
+  return (
+    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {orders.length === 0 && (
+        <div className="col-span-full text-center py-12 text-muted-foreground">Nenhum pedido na cozinha agora 🔥</div>
+      )}
+      {orders.map((o) => {
+        const min = Math.floor((Date.now() - o.createdAt) / 60000);
+        const urgent = min > 15;
+        return (
+          <motion.div key={o.id} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className={`rounded-2xl border p-5 ${urgent ? "border-destructive/60 bg-destructive/5" : "border-border bg-card"}`}>
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="font-display text-2xl text-primary">{o.code}</div>
+                <div className="text-xs text-muted-foreground">{o.customer.name}</div>
+              </div>
+              <div className={`text-right ${urgent ? "text-destructive" : ""}`}>
+                <Clock className="h-4 w-4 inline" />
+                <div className="font-display text-xl">{min}min</div>
+              </div>
+            </div>
+            <div className="mt-4 space-y-2">
+              {o.items.map((i) => (
+                <div key={i.id} className="flex items-center gap-2 text-sm">
+                  <span className="h-6 w-6 rounded-md bg-primary/10 text-primary grid place-items-center font-bold text-xs">{i.qty}</span>
+                  <span>{i.burger.name}</span>
+                </div>
+              ))}
+            </div>
+            <button onClick={() => setStatus(o.id, "Pronto")} className="mt-4 w-full rounded-xl bg-gradient-ember text-primary-foreground h-11 font-semibold shadow-glow flex items-center justify-center gap-2">
+              <ChefHat className="h-4 w-4" /> Marcar como pronto
+            </button>
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ───────── CLIENTES ───────── */
+function ClientesTab() {
+  const customers = useStore((s) => s.customers);
+  const orders = useStore((s) => s.orders);
+
+  return (
+    <div className="rounded-2xl border border-border bg-card overflow-hidden">
+      <div className="p-4 flex items-center justify-between border-b border-border">
+        <div className="relative w-72">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <input placeholder="Buscar cliente..." className="w-full h-10 rounded-lg bg-background border border-border pl-9 pr-3 text-sm outline-none" />
+        </div>
+        <button className="text-sm text-primary flex items-center gap-1.5"><Filter className="h-4 w-4" /> Filtros</button>
+      </div>
+      <div className="divide-y divide-border">
+        {customers.map((c) => {
+          const cOrders = orders.filter((o) => o.customer.id === c.id);
+          const spent = cOrders.reduce((a, o) => a + o.total, 0);
+          return (
+            <div key={c.id} className="p-4 flex items-center gap-4 hover:bg-secondary/30">
+              <div className="h-11 w-11 rounded-full bg-gradient-ember grid place-items-center font-bold text-primary-foreground">{c.name[0]}</div>
+              <div className="flex-1 min-w-0">
+                <div className="font-semibold text-sm">{c.name}</div>
+                <div className="text-xs text-muted-foreground flex items-center gap-3 mt-0.5">
+                  <span className="flex items-center gap-1"><Phone className="h-3 w-3" /> {c.phone}</span>
+                  <span className="hidden sm:flex items-center gap-1"><MapPin className="h-3 w-3" /> {c.address}</span>
+                </div>
+              </div>
+              <div className="hidden sm:block text-right">
+                <div className="text-xs text-muted-foreground">{cOrders.length} pedidos</div>
+                <div className="font-display text-lg text-primary">R${spent.toFixed(0)}</div>
+              </div>
+              <button className="text-muted-foreground hover:text-foreground"><MoreVertical className="h-4 w-4" /></button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ───────── MOTOBOYS ───────── */
+function MotoboysTab() {
+  const drivers = useStore((s) => s.drivers);
+  const toggle = useStore((s) => s.toggleDriverOnline);
+  const orders = useStore((s) => s.orders);
+
+  return (
+    <div>
+      <div className="grid sm:grid-cols-3 gap-4 mb-6">
+        <Stat icon={Bike} label="Online agora" value={drivers.filter((d) => d.online).length.toString()} />
+        <Stat icon={Truck} label="Entregas hoje" value="34" />
+        <Stat icon={Star} label="Nota média" value="4.8" />
+      </div>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {drivers.map((d) => {
+          const active = orders.find((o) => o.driverId === d.id && o.status === "Em rota");
+          return (
+            <div key={d.id} className="rounded-2xl border border-border bg-card p-5">
+              <div className="flex items-center gap-3">
+                <div className="relative">
+                  <div className="h-12 w-12 rounded-full bg-gradient-ember grid place-items-center font-display text-xl text-primary-foreground">{d.name[0]}</div>
+                  <span className={`absolute -bottom-0 -right-0 h-3.5 w-3.5 rounded-full border-2 border-card ${d.online ? "bg-accent" : "bg-muted"}`} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="font-semibold truncate">{d.name}</div>
+                  <div className="text-xs text-muted-foreground">{d.vehicle}</div>
+                </div>
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
+                <Mini label="Entregas" value={d.deliveries.toString()} />
+                <Mini label="Nota" value={d.rating.toFixed(1)} />
+                <Mini label="Placa" value={d.plate} />
+              </div>
+              {active && (
+                <div className="mt-3 p-2 rounded-lg bg-primary/10 border border-primary/30 text-xs text-primary">
+                  Em rota: {active.code} → {active.customer.name}
+                </div>
+              )}
+              <button onClick={() => toggle(d.id)} className={`mt-3 w-full rounded-full h-9 text-xs font-semibold ${d.online ? "bg-secondary" : "bg-primary text-primary-foreground"}`}>
+                {d.online ? "Colocar offline" : "Colocar online"}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function Stat({ icon: Icon, label, value }: { icon: typeof Bike; label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-border bg-card p-5 flex items-center gap-4">
+      <div className="h-12 w-12 rounded-xl bg-primary/10 text-primary grid place-items-center"><Icon className="h-5 w-5" /></div>
+      <div>
+        <div className="font-display text-2xl">{value}</div>
+        <div className="text-xs text-muted-foreground">{label}</div>
+      </div>
+    </div>
+  );
+}
+function Mini({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg bg-secondary p-2">
+      <div className="font-display text-sm">{value}</div>
+      <div className="text-[9px] uppercase tracking-widest text-muted-foreground">{label}</div>
+    </div>
+  );
+}
+
+/* ───────── CONFIG ───────── */
+function ConfigTab() {
+  return (
+    <div className="space-y-6 max-w-3xl">
+      <Section icon={Store} title="Loja">
+        <Inp label="Nome da loja" value="MHouse Burguer" />
+        <Inp label="Telefone" value="(11) 9 8765-4321" />
+        <Inp label="Endereço" value="Rua Exemplo, 123 — Centro" full />
+        <Inp label="Horário de funcionamento" value="Ter-Dom · 17:50 às 23:00" full />
+      </Section>
+
+      <Section icon={Truck} title="Entrega">
+        <Inp label="Taxa fixa (R$)" value="7,00" />
+        <Inp label="Raio máximo (km)" value="6" />
+        <Inp label="Pedido mínimo (R$)" value="20,00" />
+        <Inp label="Tempo estimado (min)" value="35" />
+      </Section>
+
+      <Section icon={CreditCard} title="Pagamentos aceitos">
+        <div className="sm:col-span-2 space-y-2">
+          {["Pix", "Cartão de crédito", "Cartão de débito", "Dinheiro", "Vale-refeição"].map((p) => (
+            <label key={p} className="flex items-center gap-2 text-sm">
+              <input type="checkbox" defaultChecked className="accent-primary" /> {p}
+            </label>
+          ))}
+        </div>
+      </Section>
+
+      <Section icon={Award} title="Programa de fidelidade">
+        <Inp label="Cashback (%)" value="2" />
+        <Inp label="Desconto aniversariante (%)" value="15" />
+      </Section>
+
+      <button className="rounded-full bg-gradient-ember text-primary-foreground px-8 h-12 font-semibold shadow-glow flex items-center gap-2">
+        <Save className="h-4 w-4" /> Salvar alterações
+      </button>
+    </div>
+  );
+}
+function Section({ icon: Icon, title, children }: { icon: typeof Store; title: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-border bg-card p-6">
+      <h2 className="font-display text-xl flex items-center gap-2 mb-4"><Icon className="h-5 w-5 text-primary" />{title}</h2>
+      <div className="grid sm:grid-cols-2 gap-3">{children}</div>
+    </div>
+  );
+}
+function Inp({ label, value, full }: { label: string; value: string; full?: boolean }) {
+  return (
+    <div className={full ? "sm:col-span-2" : ""}>
+      <label className="text-xs uppercase tracking-widest text-muted-foreground">{label}</label>
+      <input defaultValue={value} className="mt-1 w-full h-11 rounded-xl bg-background border border-border px-4 text-sm outline-none focus:border-primary" />
     </div>
   );
 }
