@@ -110,7 +110,7 @@ function ProductPage() {
             <div className="mt-6">
               <h3 className="text-xs uppercase tracking-widest text-muted-foreground mb-2">Ingredientes</h3>
               <div className="flex flex-wrap gap-2">
-                {burger.ingredients.map((i) => (
+                {burger.ingredients.map((i: string) => (
                   <span key={i} className="text-xs rounded-full bg-secondary border border-border/60 px-3 py-1.5">{i}</span>
                 ))}
               </div>
