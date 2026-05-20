@@ -143,14 +143,14 @@ export function Product360({ src, alt, accent, frames, className = "" }: Props) 
           <motion.img
             key={i}
             src={currentSrc}
-            alt={i === 2 ? alt : ""}
+            alt={i === Math.floor(SLICE_COUNT / 2) ? alt : ""}
             draggable={false}
-            aria-hidden={i !== 2}
+            aria-hidden={i !== Math.floor(SLICE_COUNT / 2)}
             className="absolute inset-0 h-full w-full object-contain pointer-events-none"
             style={{
               transform: `translateZ(${s.z}px) scale(${s.scale})`,
               opacity: s.opacity,
-              filter: `brightness(0.82) saturate(1.05)${s.blur ? ` blur(${s.blur}px)` : ""}`,
+              filter: `brightness(${s.bright}) saturate(1.08)`,
               willChange: "transform, opacity, filter",
               backfaceVisibility: "hidden",
             }}
@@ -166,6 +166,10 @@ export function Product360({ src, alt, accent, frames, className = "" }: Props) 
           style={{ filter: heroFilter as unknown as string, willChange: "transform, filter" }}
         />
       </motion.div>
+
+      {/* Vapor/steam — vida em cima do produto */}
+      <Steam />
+
 
       {/* Selo 360 */}
       <div className="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 px-3 h-8 rounded-full bg-background/70 backdrop-blur border border-border/60 text-[10px] uppercase tracking-widest font-bold pointer-events-none">
