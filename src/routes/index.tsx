@@ -5,6 +5,7 @@ import { Header } from "@/components/Header";
 import { SwipeCatalog } from "@/components/SwipeCatalog";
 import { MenuGrid } from "@/components/MenuGrid";
 import { useStore, cartSelectors } from "@/lib/store";
+import { STORE_INFO } from "@/lib/store-info";
 import heroBg from "@/assets/hero-bg.jpg";
 
 export const Route = createFileRoute("/")({
