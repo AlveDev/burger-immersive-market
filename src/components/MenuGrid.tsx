@@ -1,8 +1,11 @@
+import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { Plus, Star } from "lucide-react";
-import { burgers, type Burger } from "@/lib/burgers";
+import { burgers } from "@/lib/burgers";
+import { useStore } from "@/lib/store";
 
-export function MenuGrid({ onAdd }: { onAdd: (b: Burger) => void }) {
+export function MenuGrid() {
+  const add = useStore((s) => s.addToCart);
   return (
     <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
       {burgers.map((b, i) => (
@@ -13,18 +16,15 @@ export function MenuGrid({ onAdd }: { onAdd: (b: Burger) => void }) {
           viewport={{ once: true, margin: "-50px" }}
           transition={{ delay: i * 0.08, duration: 0.5 }}
           whileHover={{ y: -6 }}
-          className="group relative rounded-2xl bg-card border border-border/60 overflow-hidden shadow-card"
+          className="group relative rounded-2xl bg-card border border-border/60 overflow-hidden shadow-card flex flex-col"
         >
-          <div
-            className="relative aspect-square overflow-hidden"
-            style={{
-              background: `radial-gradient(circle at 50% 60%, ${b.accent}40, transparent 65%)`,
-            }}
+          <Link
+            to="/produto/$id"
+            params={{ id: b.id }}
+            className="relative aspect-square overflow-hidden block"
+            style={{ background: `radial-gradient(circle at 50% 60%, ${b.accent}40, transparent 65%)` }}
           >
-            <div
-              className="absolute inset-0 opacity-50 blur-2xl"
-              style={{ background: b.accent }}
-            />
+            <div className="absolute inset-0 opacity-50 blur-2xl" style={{ background: b.accent }} />
             <img
               src={b.image}
               alt={b.name}
@@ -35,18 +35,18 @@ export function MenuGrid({ onAdd }: { onAdd: (b: Burger) => void }) {
               <Star className="h-3 w-3 fill-accent text-accent" />
               {b.rating.toFixed(1)}
             </div>
-          </div>
-          <div className="p-4">
+          </Link>
+          <div className="p-4 flex-1 flex flex-col">
             <div className="flex items-start justify-between gap-2">
-              <h3 className="font-display text-xl tracking-wide">{b.name}</h3>
+              <Link to="/produto/$id" params={{ id: b.id }} className="font-display text-xl tracking-wide hover:text-primary">
+                {b.name}
+              </Link>
               <div className="font-display text-xl text-primary">R${b.price}</div>
             </div>
-            <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
-              {b.description}
-            </p>
+            <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{b.description}</p>
             <button
-              onClick={() => onAdd(b)}
-              className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-secondary hover:bg-primary hover:text-primary-foreground transition-colors h-10 text-sm font-semibold"
+              onClick={() => add(b)}
+              className="mt-auto pt-4 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-secondary hover:bg-primary hover:text-primary-foreground transition-colors h-10 text-sm font-semibold"
             >
               <Plus className="h-4 w-4" /> Adicionar
             </button>
