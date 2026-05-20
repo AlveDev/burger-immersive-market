@@ -1,6 +1,10 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { burgers, type Burger } from "./burgers";
+import type {
+  AdminUser, AuditEntry, Customer, Driver, Order, OrderStatus,
+  Review, StoreSettings, PaymentMethod,
+} from "@/data/types";
 
 export type CartItem = {
   id: string;
@@ -10,58 +14,7 @@ export type CartItem = {
   extras?: string[];
 };
 
-export type OrderStatus =
-  | "Recebido"
-  | "Preparando"
-  | "Pronto"
-  | "Em rota"
-  | "Entregue"
-  | "Cancelado";
-
-export type Order = {
-  id: string;
-  code: string;
-  createdAt: number;
-  customer: { id: string; name: string; phone: string; address: string };
-  items: CartItem[];
-  subtotal: number;
-  shipping: number;
-  total: number;
-  status: OrderStatus;
-  payment: "Pix" | "Cartão" | "Dinheiro";
-  driverId?: string;
-  rating?: number;
-  estimatedMin: number;
-};
-
-export type Customer = {
-  id: string;
-  name: string;
-  phone: string;
-  email: string;
-  address: string;
-  createdAt: number;
-};
-
-export type Driver = {
-  id: string;
-  name: string;
-  phone: string;
-  vehicle: string;
-  plate: string;
-  online: boolean;
-  rating: number;
-  deliveries: number;
-};
-
-export type Review = {
-  id: string;
-  burgerId: string;
-  author: string;
-  rating: number;
-  comment: string;
-  date: string;
-};
+export type { Order, OrderStatus, Customer, Driver, Review };
 
 const seedCustomers: Customer[] = [
   { id: "c1", name: "Lucas Mendes", phone: "(11) 99812-4471", email: "lucas@mail.com", address: "Rua Aurora, 120", createdAt: Date.now() - 1000 * 60 * 60 * 24 * 30 },
@@ -79,9 +32,46 @@ const seedReviews: Review[] = [
   { id: "r1", burgerId: "smash-tg", author: "Carla R.", rating: 5, comment: "O smash mais bem feito que já comi. Crosta caramelizada, pão macio. Voltarei sempre!", date: "há 2 dias" },
   { id: "r2", burgerId: "smash-tg", author: "Igor P.", rating: 5, comment: "Custo-benefício absurdo. Chegou quente e rápido.", date: "há 5 dias" },
   { id: "r3", burgerId: "x-bacon", author: "Mariana S.", rating: 5, comment: "Bacon crocante de verdade, onion rings impecáveis. Top demais.", date: "há 1 dia" },
-  { id: "r4", burgerId: "x-egg", author: "Felipe A.", rating: 5, comment: "Gema mole escorrendo, sensação ótima. Recomendo!", date: "há 3 dias" },
-  { id: "r5", burgerId: "spicy", author: "Daniel C.", rating: 4, comment: "Apimentado de verdade. Para quem gosta de fogo, é perfeito.", date: "há 1 semana" },
+  { id: "r4", burgerId: "x-egg-bacon", author: "Felipe A.", rating: 5, comment: "Gema mole escorrendo, sensação ótima. Recomendo!", date: "há 3 dias" },
+  { id: "r5", burgerId: "duplo-smash-mhb", author: "Daniel C.", rating: 4, comment: "Apimentado de verdade. Para quem gosta de fogo, é perfeito.", date: "há 1 semana" },
+  { id: "r6", burgerId: "onion-bacon", author: "Beatriz L.", rating: 5, comment: "Onion bacon é vício. Os 3 onions crocantes fazem toda diferença.", date: "há 4 dias" },
+  { id: "r7", burgerId: "crispy-cheddar-mhb", author: "Rodrigo M.", rating: 5, comment: "250g de cheddar empanado... sem palavras.", date: "há 1 semana" },
 ];
+
+const seedAdmins: AdminUser[] = [
+  { id: "a1", name: "Mateus (Proprietário)", email: "mateus@mhouse.com", role: "super_admin", active: true },
+  { id: "a2", name: "Carolina Reis", email: "carol@mhouse.com", role: "gerente", active: true },
+  { id: "a3", name: "Júnior (Chapeiro)", email: "junior@mhouse.com", role: "cozinha", active: true },
+  { id: "a4", name: "Talita (Atendimento)", email: "talita@mhouse.com", role: "atendente", active: true },
+];
+
+const defaultSettings: StoreSettings = {
+  name: "MHouse Burguer",
+  phone: "(11) 9 8765-4321",
+  whatsapp: "(11) 9 8765-4321",
+  address: "Rua do Sabor, 123 — Centro, São Paulo/SP",
+  hours: "Ter-Dom · 17:50 às 23:00",
+  storeOpen: true,
+  storeCep: "01001-000",
+  storeLat: -23.5505,
+  storeLng: -46.6333,
+  shipping: {
+    baseFee: 5,
+    perKm: 1.5,
+    maxRadiusKm: 8,
+    freeAbove: 80,
+    minOrder: 20,
+    etaMin: 25,
+    zones: [
+      { id: "z1", neighborhood: "Centro", price: 5 },
+      { id: "z2", neighborhood: "Sé", price: 6 },
+      { id: "z3", neighborhood: "Liberdade", price: 7 },
+      { id: "z4", neighborhood: "Bela Vista", price: 8 },
+    ],
+  },
+  payments: ["Pix", "Cartão", "Dinheiro"],
+  cashbackPercent: 2,
+};
 
 function makeSeedOrders(): Order[] {
   const now = Date.now();
@@ -90,64 +80,67 @@ function makeSeedOrders(): Order[] {
       id: "o1", code: "#3421", createdAt: now - 1000 * 60 * 6,
       customer: seedCustomers[0],
       items: [{ id: "i1", burger: burgers[0], qty: 2 }, { id: "i2", burger: burgers[1], qty: 1 }],
-      subtotal: 54, shipping: 6, total: 60,
-      status: "Preparando", payment: "Pix", estimatedMin: 30,
+      subtotal: 50, shipping: 6, total: 56,
+      status: "Preparando", payment: "Pix", paymentStatus: "paid", estimatedMin: 30,
     },
     {
       id: "o2", code: "#3420", createdAt: now - 1000 * 60 * 18,
       customer: seedCustomers[1],
-      items: [{ id: "i3", burger: burgers[2], qty: 1 }, { id: "i4", burger: burgers[3], qty: 2 }],
-      subtotal: 86, shipping: 8, total: 94,
-      status: "Em rota", payment: "Cartão", driverId: "d1", estimatedMin: 12,
+      items: [{ id: "i3", burger: burgers[5], qty: 1 }, { id: "i4", burger: burgers[2], qty: 2 }],
+      subtotal: 77, shipping: 8, total: 85,
+      status: "Em rota", payment: "Cartão", paymentStatus: "paid",
+      driverId: "d1", estimatedMin: 12,
+      destination: { lat: -23.5489, lng: -46.6388 },
     },
     {
       id: "o3", code: "#3419", createdAt: now - 1000 * 60 * 45,
       customer: seedCustomers[2],
-      items: [{ id: "i5", burger: burgers[1], qty: 1 }],
-      subtotal: 24, shipping: 6, total: 30,
-      status: "Entregue", payment: "Pix", driverId: "d2", estimatedMin: 28, rating: 5,
+      items: [{ id: "i5", burger: burgers[3], qty: 1 }],
+      subtotal: 30, shipping: 6, total: 36,
+      status: "Entregue", payment: "Pix", paymentStatus: "paid", driverId: "d2", estimatedMin: 28, rating: 5,
     },
   ];
 }
 
 type State = {
-  // Cart
   cart: CartItem[];
-  // Auth (simplified, demo)
   currentUser: Customer | null;
-  // Data
   customers: Customer[];
   orders: Order[];
   drivers: Driver[];
   reviews: Review[];
   currentDriver: Driver | null;
   storeOpen: boolean;
+  settings: StoreSettings;
+  admins: AdminUser[];
+  currentAdmin: AdminUser | null;
+  audit: AuditEntry[];
 
-  // Cart actions
-  addToCart: (burger: Burger, qty?: number, notes?: string) => void;
-  removeFromCart: (itemId: string) => void;
-  updateQty: (itemId: string, qty: number) => void;
+  addToCart: (b: Burger, qty?: number, notes?: string) => void;
+  removeFromCart: (id: string) => void;
+  updateQty: (id: string, qty: number) => void;
   clearCart: () => void;
 
-  // Auth actions
   signUp: (data: Omit<Customer, "id" | "createdAt">) => Customer;
   signIn: (phone: string) => Customer | null;
   signOut: () => void;
 
-  // Order actions
-  placeOrder: (input: {
-    customer: Customer; shipping: number; payment: Order["payment"];
-  }) => Order;
-  setOrderStatus: (orderId: string, status: OrderStatus, driverId?: string) => void;
-  rateOrder: (orderId: string, rating: number) => void;
+  placeOrder: (input: { customer: Customer; shipping: number; payment: PaymentMethod; destination?: { lat: number; lng: number }; changeFor?: number }) => Order;
+  placeOrderRaw: (input: Omit<Order, "id" | "code" | "createdAt" | "status" | "estimatedMin">) => Order;
+  setOrderStatus: (id: string, status: OrderStatus, driverId?: string) => void;
+  markOrderPaid: (id: string) => void;
+  rateOrder: (id: string, rating: number) => void;
 
-  // Driver
   signInDriver: (phone: string) => Driver | null;
   signOutDriver: () => void;
   toggleDriverOnline: (id: string) => void;
+  updateDriverLocation: (id: string, lat: number, lng: number) => void;
 
-  // Store
   toggleStoreOpen: () => void;
+  updateSettings: (patch: Partial<StoreSettings>) => void;
+
+  setCurrentAdmin: (id: string) => void;
+  logAudit: (entry: Omit<AuditEntry, "id" | "at"> | AuditEntry) => void;
 };
 
 export const useStore = create<State>()(
@@ -161,44 +154,32 @@ export const useStore = create<State>()(
       reviews: seedReviews,
       currentDriver: null,
       storeOpen: true,
+      settings: defaultSettings,
+      admins: seedAdmins,
+      currentAdmin: seedAdmins[0],
+      audit: [
+        { id: "ev1", at: Date.now() - 60000 * 10, actor: "Mateus", action: "Atualizou cardápio", target: "Smash T,G" },
+        { id: "ev2", at: Date.now() - 60000 * 30, actor: "Talita", action: "Confirmou pedido", target: "#3420" },
+        { id: "ev3", at: Date.now() - 60000 * 60, actor: "Júnior", action: "Marcou como pronto", target: "#3418" },
+      ],
 
       addToCart: (burger, qty = 1, notes) =>
         set((s) => {
           const existing = s.cart.find((i) => i.burger.id === burger.id && !notes);
           if (existing) {
-            return {
-              cart: s.cart.map((i) =>
-                i.id === existing.id ? { ...i, qty: i.qty + qty } : i
-              ),
-            };
+            return { cart: s.cart.map((i) => i.id === existing.id ? { ...i, qty: i.qty + qty } : i) };
           }
-          return {
-            cart: [
-              ...s.cart,
-              { id: crypto.randomUUID(), burger, qty, notes },
-            ],
-          };
+          return { cart: [...s.cart, { id: crypto.randomUUID(), burger, qty, notes }] };
         }),
-      removeFromCart: (itemId) =>
-        set((s) => ({ cart: s.cart.filter((i) => i.id !== itemId) })),
-      updateQty: (itemId, qty) =>
-        set((s) => ({
-          cart: qty <= 0
-            ? s.cart.filter((i) => i.id !== itemId)
-            : s.cart.map((i) => (i.id === itemId ? { ...i, qty } : i)),
-        })),
+      removeFromCart: (id) => set((s) => ({ cart: s.cart.filter((i) => i.id !== id) })),
+      updateQty: (id, qty) => set((s) => ({
+        cart: qty <= 0 ? s.cart.filter((i) => i.id !== id) : s.cart.map((i) => i.id === id ? { ...i, qty } : i),
+      })),
       clearCart: () => set({ cart: [] }),
 
       signUp: (data) => {
-        const customer: Customer = {
-          ...data,
-          id: crypto.randomUUID(),
-          createdAt: Date.now(),
-        };
-        set((s) => ({
-          customers: [customer, ...s.customers],
-          currentUser: customer,
-        }));
+        const customer: Customer = { ...data, id: crypto.randomUUID(), createdAt: Date.now() };
+        set((s) => ({ customers: [customer, ...s.customers], currentUser: customer }));
         return customer;
       },
       signIn: (phone) => {
@@ -208,7 +189,7 @@ export const useStore = create<State>()(
       },
       signOut: () => set({ currentUser: null }),
 
-      placeOrder: ({ customer, shipping, payment }) => {
+      placeOrder: ({ customer, shipping, payment, destination, changeFor }) => {
         const items = get().cart;
         const subtotal = items.reduce((a, i) => a + i.burger.price * i.qty, 0);
         const code = "#" + Math.floor(3422 + Math.random() * 999);
@@ -223,24 +204,39 @@ export const useStore = create<State>()(
           total: subtotal + shipping,
           status: "Recebido",
           payment,
-          estimatedMin: 35,
+          paymentStatus: payment === "Dinheiro" ? "pending" : "paid",
+          estimatedMin: get().settings.shipping.etaMin + 10,
+          destination,
+          changeFor,
         };
         set((s) => ({ orders: [order, ...s.orders], cart: [] }));
-        // Simulate workflow advancement
-        setTimeout(() => get().setOrderStatus(order.id, "Preparando"), 3000);
-        setTimeout(() => get().setOrderStatus(order.id, "Pronto"), 9000);
+        setTimeout(() => get().setOrderStatus(order.id, "Preparando"), 4000);
+        setTimeout(() => get().setOrderStatus(order.id, "Pronto"), 12000);
         return order;
       },
-      setOrderStatus: (orderId, status, driverId) =>
+      placeOrderRaw: (input) => {
+        const code = "#" + Math.floor(3422 + Math.random() * 999);
+        const order: Order = {
+          ...input,
+          id: crypto.randomUUID(),
+          code,
+          createdAt: Date.now(),
+          status: "Recebido",
+          estimatedMin: get().settings.shipping.etaMin + 10,
+        };
+        set((s) => ({ orders: [order, ...s.orders], cart: [] }));
+        return order;
+      },
+      setOrderStatus: (id, status, driverId) =>
         set((s) => ({
-          orders: s.orders.map((o) =>
-            o.id === orderId ? { ...o, status, driverId: driverId ?? o.driverId } : o
-          ),
+          orders: s.orders.map((o) => o.id === id ? { ...o, status, driverId: driverId ?? o.driverId } : o),
         })),
-      rateOrder: (orderId, rating) =>
+      markOrderPaid: (id) =>
         set((s) => ({
-          orders: s.orders.map((o) => (o.id === orderId ? { ...o, rating } : o)),
+          orders: s.orders.map((o) => o.id === id ? { ...o, paymentStatus: "paid" as const } : o),
         })),
+      rateOrder: (id, rating) =>
+        set((s) => ({ orders: s.orders.map((o) => o.id === id ? { ...o, rating } : o) })),
 
       signInDriver: (phone) => {
         const d = get().drivers.find((x) => x.phone === phone);
@@ -250,14 +246,31 @@ export const useStore = create<State>()(
       signOutDriver: () => set({ currentDriver: null }),
       toggleDriverOnline: (id) =>
         set((s) => ({
-          drivers: s.drivers.map((d) => (d.id === id ? { ...d, online: !d.online } : d)),
-          currentDriver:
-            s.currentDriver?.id === id
-              ? { ...s.currentDriver, online: !s.currentDriver.online }
-              : s.currentDriver,
+          drivers: s.drivers.map((d) => d.id === id ? { ...d, online: !d.online } : d),
+          currentDriver: s.currentDriver?.id === id ? { ...s.currentDriver, online: !s.currentDriver.online } : s.currentDriver,
+        })),
+      updateDriverLocation: (id, lat, lng) =>
+        set((s) => ({
+          drivers: s.drivers.map((d) => d.id === id ? { ...d, lat, lng } : d),
+          currentDriver: s.currentDriver?.id === id ? { ...s.currentDriver, lat, lng } : s.currentDriver,
         })),
 
-      toggleStoreOpen: () => set((s) => ({ storeOpen: !s.storeOpen })),
+      toggleStoreOpen: () =>
+        set((s) => ({
+          storeOpen: !s.storeOpen,
+          settings: { ...s.settings, storeOpen: !s.settings.storeOpen },
+        })),
+      updateSettings: (patch) =>
+        set((s) => ({ settings: { ...s.settings, ...patch, shipping: { ...s.settings.shipping, ...(patch.shipping ?? {}) } } })),
+
+      setCurrentAdmin: (id) => set((s) => ({ currentAdmin: s.admins.find((a) => a.id === id) ?? s.currentAdmin })),
+      logAudit: (entry) =>
+        set((s) => ({
+          audit: [
+            { id: crypto.randomUUID(), at: Date.now(), ...entry } as AuditEntry,
+            ...s.audit,
+          ].slice(0, 200),
+        })),
     }),
     {
       name: "mhouse-store",
@@ -267,6 +280,9 @@ export const useStore = create<State>()(
         customers: s.customers,
         orders: s.orders,
         currentDriver: s.currentDriver,
+        settings: s.settings,
+        currentAdmin: s.currentAdmin,
+        audit: s.audit,
       }),
     }
   )
