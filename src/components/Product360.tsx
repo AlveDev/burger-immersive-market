@@ -1,100 +1,179 @@
-// Product360 — visualizador imersivo com gesture drag-to-rotate
-// Funciona em mobile (touch) e desktop (mouse). Sem WebGL.
-//
-// Modo padrão: simula rotação aplicando rotateY + lighting shift à imagem.
-// Modo "frames": se existirem frames pré-renderizados em
-//   src/assets/360/{burgerId}/frame-NN.jpg
-// passe-os via prop `frames` para 360 real.
+// Product360 v2 — profundidade 3D real via empilhamento de camadas no eixo Z.
+// Cada camada é a mesma imagem com translateZ diferente, criando volume.
+// Em rotação vertical (~90°/270°) a "espessura" do sanduíche aparece.
+// No topo (0°) o produto respira com leve bob/tilt — vida, não papel.
 
-import { useRef, useState, useCallback, useEffect } from "react";
-import { motion } from "motion/react";
+import { useEffect, useRef, useState, useCallback } from "react";
+import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import { RotateCw } from "lucide-react";
 
 type Props = {
   src: string;
   alt: string;
   accent: string;
-  frames?: string[]; // opcional: 24-36 frames pré-renderizados
+  frames?: string[];
   className?: string;
 };
 
+// Camadas Z (pão sup, queijo, carne, queijo, pão inf) — simula sanduíche
+const SLICES = [
+  { z: 36, scale: 0.96, opacity: 1, blur: 0 },
+  { z: 18, scale: 0.985, opacity: 0.55, blur: 0.4 },
+  { z: 0, scale: 1, opacity: 1, blur: 0 },
+  { z: -18, scale: 0.985, opacity: 0.55, blur: 0.4 },
+  { z: -36, scale: 0.97, opacity: 1, blur: 0 },
+];
+
 export function Product360({ src, alt, accent, frames, className = "" }: Props) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [angle, setAngle] = useState(0);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const [showHint, setShowHint] = useState(true);
   const dragging = useRef(false);
-  const lastX = useRef(0);
+  const last = useRef({ x: 0, y: 0 });
 
-  const onStart = useCallback((clientX: number) => {
+  // Motion values reais — sem re-render por frame
+  const yawRaw = useMotionValue(0);   // horizontal drag
+  const pitchRaw = useMotionValue(-6); // vertical drag (default levemente inclinado)
+  const yaw = useSpring(yawRaw, { stiffness: 90, damping: 18, mass: 0.7 });
+  const pitch = useSpring(pitchRaw, { stiffness: 90, damping: 20, mass: 0.7 });
+
+  // Respiração quando parado
+  const breathe = useMotionValue(0);
+  useEffect(() => {
+    let raf = 0; const t0 = performance.now();
+    const tick = () => {
+      const t = (performance.now() - t0) / 1000;
+      breathe.set(Math.sin(t * 1.4) * 3);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [breathe]);
+
+  // Composição: yaw + breath, pitch + bob
+  const yawAll = useTransform([yaw, breathe], ([y, b]) => (y as number) + (b as number) * 0.4);
+  const pitchAll = useTransform([pitch, breathe], ([p, b]) => (p as number) + (b as number) * 0.3);
+
+  // Brilho/sombra reagindo ao yaw
+  const brightness = useTransform(yawAll, (v) => {
+    const rad = ((v as number) * Math.PI) / 180;
+    return 0.82 + 0.28 * Math.cos(rad);
+  });
+  const shadowScale = useTransform(yawAll, (v) => {
+    const rad = ((v as number) * Math.PI) / 180;
+    return 0.7 + 0.3 * Math.abs(Math.cos(rad));
+  });
+
+  // Frame mode: bind discreta
+  const [frameIdx, setFrameIdx] = useState(0);
+  useEffect(() => {
+    if (!frames) return;
+    const unsub = yaw.on("change", (v) => {
+      const n = ((v % 360) + 360) % 360;
+      setFrameIdx(Math.floor((n / 360) * frames.length) % frames.length);
+    });
+    return () => unsub();
+  }, [frames, yaw]);
+
+  const onStart = useCallback((x: number, y: number) => {
     dragging.current = true;
-    lastX.current = clientX;
+    last.current = { x, y };
     setShowHint(false);
   }, []);
 
-  const onMove = useCallback((clientX: number) => {
+  const onMove = useCallback((x: number, y: number) => {
     if (!dragging.current) return;
-    const dx = clientX - lastX.current;
-    lastX.current = clientX;
-    setAngle((a) => a + dx * 0.6);
-  }, []);
+    const dx = x - last.current.x;
+    const dy = y - last.current.y;
+    last.current = { x, y };
+    yawRaw.set(yawRaw.get() + dx * 0.65);
+    // pitch limitado entre -45 e 45 para nunca virar de cabeça pra baixo
+    const next = Math.max(-45, Math.min(45, pitchRaw.get() + dy * 0.45));
+    pitchRaw.set(next);
+  }, [yawRaw, pitchRaw]);
 
-  const onEnd = useCallback(() => {
-    dragging.current = false;
-  }, []);
+  const onEnd = useCallback(() => { dragging.current = false; }, []);
 
   useEffect(() => {
-    const t = setTimeout(() => setShowHint(false), 4000);
+    const t = setTimeout(() => setShowHint(false), 4500);
     return () => clearTimeout(t);
   }, []);
 
-  // Frame mode: pick from sequence
-  const normalized = ((angle % 360) + 360) % 360;
-  const frameIndex = frames ? Math.floor((normalized / 360) * frames.length) % frames.length : 0;
-  const currentSrc = frames ? frames[frameIndex] : src;
-
-  // No-frame mode: fake 3D rotation via CSS transform
-  const rotateY = frames ? 0 : normalized;
-  const tilt = Math.sin((normalized * Math.PI) / 180) * 8;
-  const brightness = 0.85 + 0.25 * Math.cos((normalized * Math.PI) / 180);
+  const currentSrc = frames ? frames[frameIdx] : src;
 
   return (
     <div
-      ref={ref}
+      ref={wrapRef}
       className={`relative touch-none select-none cursor-grab active:cursor-grabbing perspective-deep ${className}`}
-      onMouseDown={(e) => onStart(e.clientX)}
-      onMouseMove={(e) => onMove(e.clientX)}
-      onMouseUp={onEnd}
-      onMouseLeave={onEnd}
-      onTouchStart={(e) => onStart(e.touches[0].clientX)}
-      onTouchMove={(e) => onMove(e.touches[0].clientX)}
-      onTouchEnd={onEnd}
+      onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); onStart(e.clientX, e.clientY); }}
+      onPointerMove={(e) => onMove(e.clientX, e.clientY)}
+      onPointerUp={onEnd}
+      onPointerCancel={onEnd}
+      onPointerLeave={onEnd}
     >
-      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-3/4 w-3/4 rounded-full blur-3xl opacity-60 pointer-events-none" style={{ background: accent }} />
-      <motion.img
-        key={frames ? frameIndex : "spin"}
-        src={currentSrc}
-        alt={alt}
-        draggable={false}
-        className="relative h-full w-full object-contain pointer-events-none drop-shadow-[0_30px_40px_rgba(0,0,0,0.7)]"
-        style={{
-          transform: `rotateY(${rotateY}deg) rotateZ(${tilt}deg)`,
-          filter: `brightness(${brightness}) saturate(1.05)`,
-          transformStyle: "preserve-3d",
-        }}
+      {/* Halo */}
+      <div
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-3/4 w-3/4 rounded-full blur-3xl opacity-60 pointer-events-none"
+        style={{ background: accent }}
       />
-      {/* 360 indicator */}
+
+      {/* Sombra projetada no chão */}
+      <motion.div
+        className="absolute left-1/2 bottom-6 -translate-x-1/2 h-6 w-3/5 rounded-[50%] bg-black/55 blur-xl pointer-events-none"
+        style={{ scaleX: shadowScale, opacity: shadowScale }}
+      />
+
+      {/* Palco 3D */}
+      <motion.div
+        className="relative h-full w-full"
+        style={{
+          transformStyle: "preserve-3d",
+          rotateY: yawAll,
+          rotateX: pitchAll,
+        }}
+      >
+        {SLICES.map((s, i) => (
+          <motion.img
+            key={i}
+            src={currentSrc}
+            alt={i === 2 ? alt : ""}
+            draggable={false}
+            aria-hidden={i !== 2}
+            className="absolute inset-0 h-full w-full object-contain pointer-events-none"
+            style={{
+              transform: `translateZ(${s.z}px) scale(${s.scale})`,
+              opacity: s.opacity,
+              filter: `brightness(${i === 2 ? "var(--b)" : 0.78}) saturate(1.08) ${s.blur ? `blur(${s.blur}px)` : ""}`,
+              // @ts-expect-error custom CSS var bound via motion
+              ["--b" as any]: brightness,
+              willChange: "transform, opacity, filter",
+              backfaceVisibility: "hidden",
+            }}
+          />
+        ))}
+        {/* Camada principal com sombra interna pra reforçar volume */}
+        <motion.img
+          src={currentSrc}
+          alt=""
+          aria-hidden
+          draggable={false}
+          className="absolute inset-0 h-full w-full object-contain pointer-events-none drop-shadow-[0_30px_40px_rgba(0,0,0,0.7)]"
+          style={{ filter: "saturate(1.1)", willChange: "transform" }}
+        />
+      </motion.div>
+
+      {/* Selo 360 */}
       <div className="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 px-3 h-8 rounded-full bg-background/70 backdrop-blur border border-border/60 text-[10px] uppercase tracking-widest font-bold pointer-events-none">
         <RotateCw className="h-3 w-3 text-primary" /> 360°
       </div>
-      {/* Hint */}
+
       {showHint && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: [0, 1, 1, 0] }}
-          transition={{ duration: 3.6, times: [0, 0.2, 0.8, 1] }}
+          transition={{ duration: 4, times: [0, 0.2, 0.8, 1] }}
           className="absolute inset-x-0 top-6 text-center text-xs text-foreground/70 pointer-events-none uppercase tracking-widest"
         >
-          ← arraste para girar →
+          ← arraste · gire · incline ↕
         </motion.div>
       )}
     </div>
