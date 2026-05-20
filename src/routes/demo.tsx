@@ -99,7 +99,15 @@ function DemoTour() {
               transition={{ duration: 0.5 }}
               className="order-1 lg:order-2 mx-auto"
             >
-              {current.device === "desktop" ? (
+              {current.device === "intro" ? (
+                <div className="w-[min(70vw,560px)] aspect-square rounded-[44px] bg-gradient-to-br from-primary/30 via-charcoal to-accent/20 border border-border/60 shadow-glow grid place-items-center text-center p-10">
+                  <div>
+                    <Sparkles className="h-14 w-14 text-primary mx-auto" />
+                    <h3 className="font-display text-5xl mt-6 text-primary">MHouse</h3>
+                    <p className="text-muted-foreground mt-2 uppercase tracking-[0.3em] text-xs">Burguer · demonstração ao vivo</p>
+                  </div>
+                </div>
+              ) : current.device === "desktop" ? (
                 <div className="w-[min(70vw,720px)] aspect-[16/10] rounded-2xl bg-charcoal border-[8px] border-charcoal shadow-glow overflow-hidden">
                   <iframe key={current.url} src={current.url} title={current.title} className="w-full h-full bg-background" />
                 </div>
