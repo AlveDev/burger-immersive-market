@@ -189,3 +189,21 @@ export function Product360({ src, alt, accent, frames, className = "" }: Props) 
     </div>
   );
 }
+
+// Vapor/steam — três traços subindo, dão sensação de produto quente e vivo
+function Steam() {
+  return (
+    <div className="pointer-events-none absolute left-1/2 top-[10%] -translate-x-1/2 flex gap-3 opacity-60 mix-blend-screen">
+      {[0, 0.6, 1.2].map((d, i) => (
+        <motion.span
+          key={i}
+          initial={{ y: 10, opacity: 0, scale: 0.9 }}
+          animate={{ y: [-2, -38, -64], opacity: [0, 0.55, 0], scale: [0.9, 1.15, 1.4] }}
+          transition={{ duration: 3.4, repeat: Infinity, delay: d, ease: "easeOut" }}
+          className="block h-10 w-3 rounded-full bg-white/70 blur-md"
+        />
+      ))}
+    </div>
+  );
+}
+
