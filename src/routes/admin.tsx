@@ -391,57 +391,90 @@ function PedidosTab() {
 /* ───────── CARDÁPIO ───────── */
 function CardapioTab() {
   const canWrite = useCan("menu.write");
+  const extras = useStore((s) => s.extraBurgers);
+  const addBurger = useStore((s) => s.addBurger);
+  const updateBurger = useStore((s) => s.updateBurger);
+  const removeBurger = useStore((s) => s.removeBurger);
+  const currentAdmin = useStore((s) => s.currentAdmin);
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Burger | null>(null);
+
+  const all: Burger[] = [...extras, ...seedBurgers];
+  const filtered = all.filter((b) => b.name.toLowerCase().includes(query.toLowerCase()));
+
+  const isExtra = (id: string) => extras.some((e) => e.id === id);
+
+  const handleSave = (b: Burger) => {
+    if (editing && isExtra(editing.id)) {
+      updateBurger(editing.id, b);
+      auditService.log({ actor: currentAdmin?.name ?? "Admin", action: "Editou produto", target: b.name });
+    } else {
+      addBurger(b);
+      auditService.log({ actor: currentAdmin?.name ?? "Admin", action: "Criou produto", target: b.name });
+    }
+    setEditing(null);
+  };
+
   return (
     <div>
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
         <div className="relative w-full sm:w-72">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <input placeholder="Buscar produto..." className="w-full h-10 rounded-lg bg-card border border-border pl-9 pr-3 text-sm outline-none" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar produto..." className="w-full h-10 rounded-lg bg-card border border-border pl-9 pr-3 text-sm outline-none" />
         </div>
         {canWrite && (
-          <button className="rounded-full bg-primary text-primary-foreground h-10 px-5 text-sm font-semibold flex items-center gap-2 shadow-glow">
+          <button onClick={() => { setEditing(null); setOpen(true); }} className="rounded-full bg-primary text-primary-foreground h-10 px-5 text-sm font-semibold flex items-center gap-2 shadow-glow">
             <Plus className="h-4 w-4" /> Novo produto
           </button>
         )}
       </div>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {burgers.map((b) => (
-          <div key={b.id} className="rounded-2xl border border-border bg-card overflow-hidden">
-            <div className="relative aspect-[16/10]" style={{ background: `radial-gradient(circle at 50% 60%, ${b.accent}40, transparent 65%)` }}>
-              <img src={b.image} alt={b.name} className="absolute inset-0 m-auto h-[88%] object-contain" />
-              {canWrite && (
-                <div className="absolute top-2 right-2 flex gap-1">
-                  <button aria-label="Editar" className="h-8 w-8 rounded-md bg-background/70 backdrop-blur grid place-items-center hover:bg-primary hover:text-primary-foreground"><Edit className="h-3 w-3" /></button>
-                  <button aria-label="Excluir" className="h-8 w-8 rounded-md bg-background/70 backdrop-blur grid place-items-center hover:bg-destructive hover:text-destructive-foreground"><Trash2 className="h-3 w-3" /></button>
-                </div>
-              )}
-            </div>
-            <div className="p-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <h3 className="font-semibold">{b.name}</h3>
-                  <p className="text-xs text-muted-foreground line-clamp-1">{b.description}</p>
-                </div>
-                <div className="font-display text-lg text-primary">R${b.price}</div>
+        {filtered.map((b) => {
+          const extra = isExtra(b.id);
+          return (
+            <div key={b.id} className="rounded-2xl border border-border bg-card overflow-hidden">
+              <div className="relative aspect-[16/10]" style={{ background: `radial-gradient(circle at 50% 60%, ${b.accent}55, transparent 65%), oklch(0.18 0.02 50)` }}>
+                <img src={b.image} alt={b.name} className="absolute inset-0 m-auto h-[88%] object-contain drop-shadow-[0_18px_25px_rgba(0,0,0,0.55)]" />
+                {extra && <span className="absolute top-2 left-2 text-[9px] uppercase tracking-widest font-bold px-2 py-0.5 rounded-full bg-accent text-accent-foreground">Novo</span>}
+                {canWrite && (
+                  <div className="absolute top-2 right-2 flex gap-1">
+                    <button onClick={() => { setEditing(b); setOpen(true); }} aria-label="Editar" className="h-8 w-8 rounded-md bg-background/70 backdrop-blur grid place-items-center hover:bg-primary hover:text-primary-foreground"><Edit className="h-3 w-3" /></button>
+                    {extra && (
+                      <button onClick={() => { if (confirm(`Excluir ${b.name}?`)) { removeBurger(b.id); auditService.log({ actor: currentAdmin?.name ?? "Admin", action: "Excluiu produto", target: b.name }); } }} aria-label="Excluir" className="h-8 w-8 rounded-md bg-background/70 backdrop-blur grid place-items-center hover:bg-destructive hover:text-destructive-foreground"><Trash2 className="h-3 w-3" /></button>
+                    )}
+                  </div>
+                )}
               </div>
-              <div className="mt-3 flex items-center justify-between text-xs">
-                <label className="inline-flex items-center gap-2"><input type="checkbox" defaultChecked className="accent-primary" /> Disponível</label>
-                <span className="text-muted-foreground">{b.calories} kcal · {b.prepMin}min</span>
+              <div className="p-4">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h3 className="font-semibold">{b.name}</h3>
+                    <p className="text-xs text-muted-foreground line-clamp-1">{b.description}</p>
+                  </div>
+                  <div className="font-display text-lg text-primary">R${b.price}</div>
+                </div>
+                <div className="mt-3 flex items-center justify-between text-xs">
+                  <span className="text-[10px] uppercase tracking-widest text-muted-foreground">{b.category}</span>
+                  <span className="text-muted-foreground">{b.calories} kcal · {b.prepMin}min</span>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
+      <ProductFormModal open={open} initial={editing} onClose={() => { setOpen(false); setEditing(null); }} onSave={handleSave} />
     </div>
   );
 }
 
 /* ───────── COZINHA ───────── */
 function CozinhaTab() {
-  const orders = useStore((s) => s.orders.filter((o) => o.status === "Preparando" || o.status === "Recebido"));
+  const allOrders = useStore((s) => s.orders);
   const setStatus = useStore((s) => s.setOrderStatus);
   const canWrite = useCan("kitchen.write");
   const currentAdmin = useStore((s) => s.currentAdmin);
+  const orders = allOrders.filter((o) => o.status === "Preparando" || o.status === "Recebido");
 
   return (
     <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
