@@ -210,7 +210,112 @@ function tabSubtitle(t: Tab) {
 function DashboardTab() {
   const orders = useStore((s) => s.orders);
   const totalToday = orders.filter((o) => Date.now() - o.createdAt < 86400000).reduce((a, o) => a + o.total, 0);
-  const top = burgers.slice(0, 6).map((b, i) => ({ name: b.name.split(" ")[0], pedidos: 240 - i * 38 }));
+  const ordersToday = orders.filter((o) => Date.now() - o.createdAt < 86400000).length;
+  const top = seedBurgers.slice(0, 6).map((b: Burger, i: number) => ({ name: b.name.split(" ")[0], pedidos: 240 - i * 38 }));
+
+  return (
+    <div className="space-y-6">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { i: DollarSign, l: "Faturamento hoje", v: `R$ ${totalToday.toFixed(0)}`, d: "+18% vs ontem" },
+          { i: ShoppingBag, l: "Pedidos", v: orders.length.toString(), d: "+12 vs ontem" },
+          { i: Clock, l: "Tempo médio", v: "28min", d: "-3min vs ontem" },
+          { i: TrendingUp, l: "Ticket médio", v: "R$ 60,42", d: "+R$ 4 vs ontem" },
+        ].map((s, i) => (
+          <motion.div key={s.l} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="rounded-2xl border border-border bg-card p-5">
+            <div className="flex items-center justify-between">
+              <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary grid place-items-center"><s.i className="h-4 w-4" /></div>
+              <ArrowUpRight className="h-4 w-4 text-accent" />
+            </div>
+            <div className="mt-4 font-display text-3xl">{s.v}</div>
+            <div className="text-xs text-muted-foreground mt-1">{s.l}</div>
+            <div className="text-[11px] mt-2 text-accent">{s.d}</div>
+          </motion.div>
+        ))}
+      </div>
+
+      <div className="grid lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 rounded-2xl border border-border bg-card p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h3 className="font-semibold">Vendas na semana</h3>
+              <p className="text-xs text-muted-foreground">Receita por dia (R$)</p>
+            </div>
+            <div className="text-right">
+              <div className="font-display text-2xl text-primary">R$ 15.270</div>
+              <div className="text-[11px] text-accent">+24% vs semana anterior</div>
+            </div>
+          </div>
+          <ResponsiveContainer width="100%" height={240}>
+            <AreaChart data={sales}>
+              <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="oklch(0.68 0.21 38)" stopOpacity={0.6} />
+                <stop offset="95%" stopColor="oklch(0.68 0.21 38)" stopOpacity={0} />
+              </linearGradient></defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.3 0.03 50)" vertical={false} />
+              <XAxis dataKey="d" stroke="oklch(0.72 0.04 80)" fontSize={11} tickLine={false} axisLine={false} />
+              <YAxis stroke="oklch(0.72 0.04 80)" fontSize={11} tickLine={false} axisLine={false} />
+              <Tooltip contentStyle={{ background: "oklch(0.21 0.025 50)", border: "1px solid oklch(0.3 0.03 50)", borderRadius: 12 }} />
+              <Area type="monotone" dataKey="v" stroke="oklch(0.68 0.21 38)" strokeWidth={2} fill="url(#g)" />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+
+        <FunnelWidget ordersToday={Math.max(ordersToday, 18)} />
+      </div>
+
+      <div className="grid lg:grid-cols-3 gap-4">
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <h3 className="font-semibold">Canais de venda</h3>
+          <p className="text-xs text-muted-foreground mb-4">Origem dos pedidos</p>
+          <ResponsiveContainer width="100%" height={200}>
+            <PieChart>
+              <Pie data={channelData} dataKey="value" innerRadius={50} outerRadius={80} paddingAngle={3}>
+                {channelData.map((c) => <Cell key={c.name} fill={c.color} />)}
+              </Pie>
+              <Tooltip contentStyle={{ background: "oklch(0.21 0.025 50)", border: "1px solid oklch(0.3 0.03 50)", borderRadius: 12 }} />
+            </PieChart>
+          </ResponsiveContainer>
+          <div className="space-y-1.5 mt-3 text-xs">
+            {channelData.map((c) => (
+              <div key={c.name} className="flex items-center justify-between">
+                <div className="flex items-center gap-2"><div className="h-2 w-2 rounded-full" style={{ background: c.color }} />{c.name}</div>
+                <span className="font-semibold">{c.value}%</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <h3 className="font-semibold">Mais vendidos</h3>
+          <p className="text-xs text-muted-foreground mb-4">Últimos 7 dias</p>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={top} layout="vertical" margin={{ left: 10 }}>
+              <XAxis type="number" hide />
+              <YAxis dataKey="name" type="category" stroke="oklch(0.72 0.04 80)" fontSize={11} tickLine={false} axisLine={false} width={70} />
+              <Tooltip contentStyle={{ background: "oklch(0.21 0.025 50)", border: "1px solid oklch(0.3 0.03 50)", borderRadius: 12 }} />
+              <Bar dataKey="pedidos" fill="oklch(0.82 0.18 88)" radius={[0, 8, 8, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <h3 className="font-semibold">Pedidos por horário</h3>
+          <p className="text-xs text-muted-foreground mb-4">Hoje</p>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={hourly}>
+              <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.3 0.03 50)" vertical={false} />
+              <XAxis dataKey="h" stroke="oklch(0.72 0.04 80)" fontSize={11} />
+              <YAxis stroke="oklch(0.72 0.04 80)" fontSize={11} />
+              <Tooltip contentStyle={{ background: "oklch(0.21 0.025 50)", border: "1px solid oklch(0.3 0.03 50)", borderRadius: 12 }} />
+              <Bar dataKey="p" fill="oklch(0.68 0.21 38)" radius={[8, 8, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+    </div>
+  );
+}
 
   return (
     <div className="space-y-6">
