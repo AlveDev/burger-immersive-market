@@ -11,7 +11,8 @@ export const Route = createFileRoute("/conta")({
 
 function Account() {
   const user = useStore((s) => s.currentUser);
-  const orders = useStore((s) => s.orders.filter((o) => user && o.customer.id === user.id));
+  const allOrders = useStore((s) => s.orders);
+  const orders = allOrders.filter((o) => user && o.customer.id === user.id);
   const signIn = useStore((s) => s.signIn);
   const signOut = useStore((s) => s.signOut);
   const signUp = useStore((s) => s.signUp);

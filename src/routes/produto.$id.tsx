@@ -35,7 +35,8 @@ function ProductPage() {
   const { burger } = Route.useLoaderData();
   const navigate = useNavigate();
   const add = useStore((s) => s.addToCart);
-  const reviews = useStore((s) => s.reviews.filter((r) => r.burgerId === burger.id));
+  const allReviews = useStore((s) => s.reviews);
+  const reviews = allReviews.filter((r) => r.burgerId === burger.id);
   const related = relatedBurgers(burger.id);
 
   const [qty, setQty] = useState(1);

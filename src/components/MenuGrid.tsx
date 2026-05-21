@@ -1,11 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { Plus, Star } from "lucide-react";
-import { burgers } from "@/lib/burgers";
+import { burgers as seedBurgers } from "@/lib/burgers";
 import { useStore } from "@/lib/store";
 
 export function MenuGrid() {
   const add = useStore((s) => s.addToCart);
+  const extras = useStore((s) => s.extraBurgers);
+  const burgers = [...extras, ...seedBurgers];
   return (
     <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
       {burgers.map((b, i) => (

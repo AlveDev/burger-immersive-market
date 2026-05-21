@@ -115,6 +115,7 @@ type State = {
   admins: AdminUser[];
   currentAdmin: AdminUser | null;
   audit: AuditEntry[];
+  extraBurgers: Burger[];
 
   addToCart: (b: Burger, qty?: number, notes?: string) => void;
   removeFromCart: (id: string) => void;
@@ -141,6 +142,10 @@ type State = {
 
   setCurrentAdmin: (id: string) => void;
   logAudit: (entry: Omit<AuditEntry, "id" | "at"> | AuditEntry) => void;
+
+  addBurger: (b: Burger) => void;
+  updateBurger: (id: string, patch: Partial<Burger>) => void;
+  removeBurger: (id: string) => void;
 };
 
 export const useStore = create<State>()(
@@ -162,6 +167,7 @@ export const useStore = create<State>()(
         { id: "ev2", at: Date.now() - 60000 * 30, actor: "Talita", action: "Confirmou pedido", target: "#3420" },
         { id: "ev3", at: Date.now() - 60000 * 60, actor: "Júnior", action: "Marcou como pronto", target: "#3418" },
       ],
+      extraBurgers: [],
 
       addToCart: (burger, qty = 1, notes) =>
         set((s) => {
@@ -271,6 +277,12 @@ export const useStore = create<State>()(
             ...s.audit,
           ].slice(0, 200),
         })),
+
+      addBurger: (b) => set((s) => ({ extraBurgers: [b, ...s.extraBurgers] })),
+      updateBurger: (id, patch) => set((s) => ({
+        extraBurgers: s.extraBurgers.map((x) => x.id === id ? { ...x, ...patch } : x),
+      })),
+      removeBurger: (id) => set((s) => ({ extraBurgers: s.extraBurgers.filter((x) => x.id !== id) })),
     }),
     {
       name: "mhouse-store",
@@ -283,6 +295,7 @@ export const useStore = create<State>()(
         settings: s.settings,
         currentAdmin: s.currentAdmin,
         audit: s.audit,
+        extraBurgers: s.extraBurgers,
       }),
     }
   )
