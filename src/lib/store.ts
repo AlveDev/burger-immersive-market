@@ -167,6 +167,7 @@ export const useStore = create<State>()(
         { id: "ev2", at: Date.now() - 60000 * 30, actor: "Talita", action: "Confirmou pedido", target: "#3420" },
         { id: "ev3", at: Date.now() - 60000 * 60, actor: "Júnior", action: "Marcou como pronto", target: "#3418" },
       ],
+      extraBurgers: [],
 
       addToCart: (burger, qty = 1, notes) =>
         set((s) => {
