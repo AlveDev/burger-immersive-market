@@ -1,7 +1,6 @@
-// Product360 v2 — profundidade 3D real via empilhamento de camadas no eixo Z.
-// Cada camada é a mesma imagem com translateZ diferente, criando volume.
-// Em rotação vertical (~90°/270°) a "espessura" do sanduíche aparece.
-// No topo (0°) o produto respira com leve bob/tilt — vida, não papel.
+// Product360 — visualização única e nítida do produto com rotação 360°.
+// Sem empilhamento de camadas no eixo Z (causava borrão).
+// Vapor reativo: acompanha a rotação e respira de forma natural.
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
@@ -15,26 +14,14 @@ type Props = {
   className?: string;
 };
 
-// Stack denso de camadas finas no eixo Z — vira um "bloco" sólido visto de lado.
-// Camadas das pontas ficam mais escuras/saturadas pra simular sombreamento de borda.
-const SLICES = [
-  { z: -36, scale: 0.94, opacity: 0.35, bright: 0.7 },
-  { z: -18, scale: 0.97, opacity: 0.55, bright: 0.85 },
-  { z: 0, scale: 1, opacity: 1, bright: 1 },
-  { z: 18, scale: 0.97, opacity: 0.55, bright: 0.85 },
-  { z: 36, scale: 0.94, opacity: 0.35, bright: 0.7 },
-];
-const CENTER_IDX = 2;
-
 export function Product360({ src, alt, accent, frames, className = "" }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [showHint, setShowHint] = useState(true);
   const dragging = useRef(false);
   const last = useRef({ x: 0, y: 0 });
 
-  // Motion values reais — sem re-render por frame
-  const yawRaw = useMotionValue(0);   // horizontal drag
-  const pitchRaw = useMotionValue(-6); // vertical drag (default levemente inclinado)
+  const yawRaw = useMotionValue(0);
+  const pitchRaw = useMotionValue(-6);
   const yaw = useSpring(yawRaw, { stiffness: 90, damping: 18, mass: 0.7 });
   const pitch = useSpring(pitchRaw, { stiffness: 90, damping: 20, mass: 0.7 });
 
@@ -51,11 +38,9 @@ export function Product360({ src, alt, accent, frames, className = "" }: Props) 
     return () => cancelAnimationFrame(raf);
   }, [breathe]);
 
-  // Composição: yaw + breath, pitch + bob
   const yawAll = useTransform([yaw, breathe], ([y, b]) => (y as number) + (b as number) * 0.4);
   const pitchAll = useTransform([pitch, breathe], ([p, b]) => (p as number) + (b as number) * 0.3);
 
-  // Brilho/sombra reagindo ao yaw
   const brightness = useTransform(yawAll, (v) => {
     const rad = ((v as number) * Math.PI) / 180;
     return 0.82 + 0.28 * Math.cos(rad);
@@ -66,7 +51,13 @@ export function Product360({ src, alt, accent, frames, className = "" }: Props) 
     return 0.7 + 0.3 * Math.abs(Math.cos(rad));
   });
 
-  // Frame mode: bind discreta
+  // Steam reage à rotação: inclina junto e suaviza quando o produto vira de lado
+  const steamTilt = useTransform(yawAll, (v) => Math.sin(((v as number) * Math.PI) / 180) * 14);
+  const steamOpacity = useTransform(yawAll, (v) => {
+    const rad = ((v as number) * Math.PI) / 180;
+    return 0.35 + 0.35 * Math.abs(Math.cos(rad));
+  });
+
   const [frameIdx, setFrameIdx] = useState(0);
   useEffect(() => {
     if (!frames) return;
@@ -89,7 +80,6 @@ export function Product360({ src, alt, accent, frames, className = "" }: Props) 
     const dy = y - last.current.y;
     last.current = { x, y };
     yawRaw.set(yawRaw.get() + dx * 0.65);
-    // pitch limitado entre -45 e 45 para nunca virar de cabeça pra baixo
     const next = Math.max(-45, Math.min(45, pitchRaw.get() + dy * 0.45));
     pitchRaw.set(next);
   }, [yawRaw, pitchRaw]);
@@ -125,7 +115,7 @@ export function Product360({ src, alt, accent, frames, className = "" }: Props) 
         style={{ scaleX: shadowScale, opacity: shadowScale }}
       />
 
-      {/* Palco 3D */}
+      {/* Palco 3D — apenas uma camada nítida */}
       <motion.div
         className="relative h-full w-full"
         style={{
@@ -134,37 +124,17 @@ export function Product360({ src, alt, accent, frames, className = "" }: Props) 
           rotateX: pitchAll,
         }}
       >
-        {SLICES.map((s, i) => (
-          <motion.img
-            key={i}
-            src={currentSrc}
-            alt={i === CENTER_IDX ? alt : ""}
-            draggable={false}
-            aria-hidden={i !== CENTER_IDX}
-            className="absolute inset-0 h-full w-full object-contain pointer-events-none"
-            style={{
-              transform: `translateZ(${s.z}px) scale(${s.scale})`,
-              opacity: s.opacity,
-              filter: `brightness(${s.bright}) saturate(1.08)`,
-              willChange: "transform, opacity, filter",
-              backfaceVisibility: "hidden",
-            }}
-          />
-        ))}
-        {/* Camada principal com sombra interna pra reforçar volume */}
         <motion.img
           src={currentSrc}
-          alt=""
-          aria-hidden
+          alt={alt}
           draggable={false}
           className="absolute inset-0 h-full w-full object-contain pointer-events-none drop-shadow-[0_30px_40px_rgba(0,0,0,0.7)]"
           style={{ filter: heroFilter as unknown as string, willChange: "transform, filter" }}
         />
       </motion.div>
 
-      {/* Vapor/steam — vida em cima do produto */}
-      <Steam />
-
+      {/* Vapor reativo à rotação */}
+      <Steam tilt={steamTilt} opacity={steamOpacity} />
 
       {/* Selo 360 */}
       <div className="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 px-3 h-8 rounded-full bg-background/70 backdrop-blur border border-border/60 text-[10px] uppercase tracking-widest font-bold pointer-events-none">
@@ -185,20 +155,36 @@ export function Product360({ src, alt, accent, frames, className = "" }: Props) 
   );
 }
 
-// Vapor/steam — três traços subindo, dão sensação de produto quente e vivo
-function Steam() {
+// Vapor natural — três fluxos com timings, escalas e deslocamentos diferentes.
+// Inclina junto com a rotação e suaviza opacidade quando o produto vira de lado.
+function Steam({ tilt, opacity }: { tilt: any; opacity: any }) {
+  const wisps = [
+    { delay: 0,   dur: 3.6, x: -8, w: 10, h: 36, blur: "blur-md" },
+    { delay: 0.9, dur: 4.2, x: 0,  w: 14, h: 44, blur: "blur-lg" },
+    { delay: 1.7, dur: 3.2, x: 9,  w: 9,  h: 32, blur: "blur-md" },
+  ];
   return (
-    <div className="pointer-events-none absolute left-1/2 top-[10%] -translate-x-1/2 flex gap-3 opacity-60 mix-blend-screen">
-      {[0, 0.6, 1.2].map((d, i) => (
-        <motion.span
-          key={i}
-          initial={{ y: 10, opacity: 0, scale: 0.9 }}
-          animate={{ y: [-2, -38, -64], opacity: [0, 0.55, 0], scale: [0.9, 1.15, 1.4] }}
-          transition={{ duration: 3.4, repeat: Infinity, delay: d, ease: "easeOut" }}
-          className="block h-10 w-3 rounded-full bg-white/70 blur-md"
-        />
-      ))}
-    </div>
+    <motion.div
+      className="pointer-events-none absolute left-1/2 top-[8%] -translate-x-1/2 mix-blend-screen"
+      style={{ rotate: tilt, opacity, transformOrigin: "50% 100%" }}
+    >
+      <div className="relative h-16 w-24">
+        {wisps.map((w, i) => (
+          <motion.span
+            key={i}
+            className={`absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full bg-white/65 ${w.blur}`}
+            style={{ width: w.w, height: w.h, x: w.x }}
+            initial={{ y: 8, opacity: 0, scaleY: 0.7, scaleX: 0.9 }}
+            animate={{
+              y: [-2, -34, -70],
+              opacity: [0, 0.55, 0],
+              scaleY: [0.7, 1.05, 1.25],
+              scaleX: [0.9, 1.1, 1.45],
+            }}
+            transition={{ duration: w.dur, repeat: Infinity, delay: w.delay, ease: "easeOut" }}
+          />
+        ))}
+      </div>
+    </motion.div>
   );
 }
-
