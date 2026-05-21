@@ -259,18 +259,34 @@ export const burgers: Burger[] = [
   { id: "maionese-verde-30", name: "Maionese Verde 30ml", tagline: "Potinho 30ml", description: "Maionese verde especial 30ml.", price: 3, calories: 35, rating: 5.0, image: classic, ingredients: ["Maionese 30ml"], category: "Molhos", accent: "#9ec97a", prepMin: 1, servings: 1 },
 ];
 
+// Helper for combined catalog (seed + admin-created)
+function readExtras(): Burger[] {
+  try {
+    const raw = typeof window !== "undefined" ? window.localStorage.getItem("mhouse-store") : null;
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return (parsed?.state?.extraBurgers ?? []) as Burger[];
+  } catch { return []; }
+}
+
+export function allBurgers(): Burger[] {
+  return [...readExtras(), ...burgers];
+}
+
 export function findBurger(id: string) {
-  return burgers.find((b) => b.id === id);
+  return allBurgers().find((b) => b.id === id);
 }
 
 export function relatedBurgers(id: string, limit = 3) {
-  const target = findBurger(id);
-  if (!target) return burgers.slice(0, limit);
-  return burgers.filter((b) => b.id !== id && b.category === target.category).slice(0, limit);
+  const list = allBurgers();
+  const target = list.find((b) => b.id === id);
+  if (!target) return list.slice(0, limit);
+  return list.filter((b) => b.id !== id && b.category === target.category).slice(0, limit);
 }
 
 export function byCategory(c: Category | "Todos") {
-  return c === "Todos" ? burgers : burgers.filter((b) => b.category === c);
+  const list = allBurgers();
+  return c === "Todos" ? list : list.filter((b) => b.category === c);
 }
 
 export const categories: ("Todos" | Category)[] = ["Todos", "Burguers", "Combos", "Porções", "Bebidas", "Sobremesas", "Açaí", "Milk Shake", "Molhos", "Kids"];
