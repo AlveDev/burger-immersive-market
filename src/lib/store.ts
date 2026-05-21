@@ -277,6 +277,12 @@ export const useStore = create<State>()(
             ...s.audit,
           ].slice(0, 200),
         })),
+
+      addBurger: (b) => set((s) => ({ extraBurgers: [b, ...s.extraBurgers] })),
+      updateBurger: (id, patch) => set((s) => ({
+        extraBurgers: s.extraBurgers.map((x) => x.id === id ? { ...x, ...patch } : x),
+      })),
+      removeBurger: (id) => set((s) => ({ extraBurgers: s.extraBurgers.filter((x) => x.id !== id) })),
     }),
     {
       name: "mhouse-store",
