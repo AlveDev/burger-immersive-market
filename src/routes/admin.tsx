@@ -11,13 +11,16 @@ import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid,
   BarChart, Bar, PieChart, Pie, Cell,
 } from "recharts";
-import { burgers } from "@/lib/burgers";
+import { burgers as seedBurgers, type Burger } from "@/lib/burgers";
 import { useStore, type OrderStatus } from "@/lib/store";
 import { useCan } from "@/components/Can";
 import { ROLE_LABELS, hasPermission } from "@/lib/permissions";
 import { ConfigTab } from "@/components/admin/ConfigTab";
+import { ProductFormModal } from "@/components/admin/ProductFormModal";
+import { CustomerProfileDrawer } from "@/components/admin/CustomerProfileDrawer";
+import { FunnelWidget } from "@/components/admin/FunnelWidget";
 import { auditService } from "@/services/audit.service";
-import type { Permission } from "@/data/types";
+import type { Permission, Customer } from "@/data/types";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "Admin — MHouse Burguer" }] }),
