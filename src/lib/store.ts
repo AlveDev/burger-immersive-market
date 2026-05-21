@@ -115,6 +115,7 @@ type State = {
   admins: AdminUser[];
   currentAdmin: AdminUser | null;
   audit: AuditEntry[];
+  extraBurgers: Burger[];
 
   addToCart: (b: Burger, qty?: number, notes?: string) => void;
   removeFromCart: (id: string) => void;
@@ -141,6 +142,10 @@ type State = {
 
   setCurrentAdmin: (id: string) => void;
   logAudit: (entry: Omit<AuditEntry, "id" | "at"> | AuditEntry) => void;
+
+  addBurger: (b: Burger) => void;
+  updateBurger: (id: string, patch: Partial<Burger>) => void;
+  removeBurger: (id: string) => void;
 };
 
 export const useStore = create<State>()(
