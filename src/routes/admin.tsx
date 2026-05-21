@@ -518,39 +518,68 @@ function CozinhaTab() {
 function ClientesTab() {
   const customers = useStore((s) => s.customers);
   const orders = useStore((s) => s.orders);
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<Customer | null>(null);
+
+  // Métricas globais para marketing
+  const totalLTV = orders.reduce((a, o) => a + o.total, 0);
+  const avgLTV = customers.length ? totalLTV / customers.length : 0;
+  const vipCount = customers.filter((c) => {
+    const co = orders.filter((o) => o.customer.id === c.id);
+    return co.length >= 8 || co.reduce((a, o) => a + o.total, 0) >= 400;
+  }).length;
+  const atRisk = customers.filter((c) => {
+    const co = orders.filter((o) => o.customer.id === c.id);
+    if (co.length === 0) return false;
+    const last = Math.max(...co.map((o) => o.createdAt));
+    return Date.now() - last > 30 * 86400000;
+  }).length;
+
+  const filtered = customers.filter((c) => c.name.toLowerCase().includes(query.toLowerCase()) || c.phone.includes(query));
 
   return (
-    <div className="rounded-2xl border border-border bg-card overflow-hidden">
-      <div className="p-4 flex items-center justify-between border-b border-border flex-wrap gap-2">
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <input placeholder="Buscar cliente..." className="w-full h-10 rounded-lg bg-background border border-border pl-9 pr-3 text-sm outline-none" />
+    <div className="space-y-4">
+      <div className="grid sm:grid-cols-4 gap-3">
+        <Stat icon={Users} label="Base ativa" value={customers.length.toString()} />
+        <Stat icon={TrendingUp} label="LTV médio" value={`R$${avgLTV.toFixed(0)}`} />
+        <Stat icon={Star} label="VIPs" value={vipCount.toString()} />
+        <Stat icon={Clock} label="Em risco (30d+)" value={atRisk.toString()} />
+      </div>
+
+      <div className="rounded-2xl border border-border bg-card overflow-hidden">
+        <div className="p-4 flex items-center justify-between border-b border-border flex-wrap gap-2">
+          <div className="relative w-full sm:w-72">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar cliente..." className="w-full h-10 rounded-lg bg-background border border-border pl-9 pr-3 text-sm outline-none" />
+          </div>
+          <button className="text-sm text-primary flex items-center gap-1.5"><Filter className="h-4 w-4" /> Filtros</button>
         </div>
-        <button className="text-sm text-primary flex items-center gap-1.5"><Filter className="h-4 w-4" /> Filtros</button>
-      </div>
-      <div className="divide-y divide-border">
-        {customers.map((c) => {
-          const cOrders = orders.filter((o) => o.customer.id === c.id);
-          const spent = cOrders.reduce((a, o) => a + o.total, 0);
-          return (
-            <div key={c.id} className="p-4 flex items-center gap-4 hover:bg-secondary/30">
-              <div className="h-11 w-11 rounded-full bg-gradient-ember grid place-items-center font-bold text-primary-foreground shrink-0">{c.name[0]}</div>
-              <div className="flex-1 min-w-0">
-                <div className="font-semibold text-sm">{c.name}</div>
-                <div className="text-xs text-muted-foreground flex items-center gap-3 mt-0.5 flex-wrap">
-                  <span className="flex items-center gap-1"><Phone className="h-3 w-3" /> {c.phone}</span>
-                  <span className="hidden sm:flex items-center gap-1"><MapPin className="h-3 w-3" /> {c.address}</span>
+        <div className="divide-y divide-border">
+          {filtered.map((c) => {
+            const cOrders = orders.filter((o) => o.customer.id === c.id);
+            const spent = cOrders.reduce((a, o) => a + o.total, 0);
+            return (
+              <button key={c.id} onClick={() => setSelected(c)} className="w-full p-4 flex items-center gap-4 hover:bg-secondary/40 text-left transition">
+                <div className="h-11 w-11 rounded-full bg-gradient-ember grid place-items-center font-bold text-primary-foreground shrink-0">{c.name[0]}</div>
+                <div className="flex-1 min-w-0">
+                  <div className="font-semibold text-sm">{c.name}</div>
+                  <div className="text-xs text-muted-foreground flex items-center gap-3 mt-0.5 flex-wrap">
+                    <span className="flex items-center gap-1"><Phone className="h-3 w-3" /> {c.phone}</span>
+                    <span className="hidden sm:flex items-center gap-1"><MapPin className="h-3 w-3" /> {c.address}</span>
+                  </div>
                 </div>
-              </div>
-              <div className="hidden sm:block text-right">
-                <div className="text-xs text-muted-foreground">{cOrders.length} pedidos</div>
-                <div className="font-display text-lg text-primary">R${spent.toFixed(0)}</div>
-              </div>
-              <button aria-label="Mais" className="text-muted-foreground hover:text-foreground"><MoreVertical className="h-4 w-4" /></button>
-            </div>
-          );
-        })}
+                <div className="hidden sm:block text-right">
+                  <div className="text-xs text-muted-foreground">{cOrders.length} pedidos</div>
+                  <div className="font-display text-lg text-primary">R${spent.toFixed(0)}</div>
+                </div>
+                <MoreVertical className="h-4 w-4 text-muted-foreground" />
+              </button>
+            );
+          })}
+        </div>
       </div>
+
+      {selected && <CustomerProfileDrawer customer={selected} orders={orders} onClose={() => setSelected(null)} />}
     </div>
   );
 }
