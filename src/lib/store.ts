@@ -295,6 +295,7 @@ export const useStore = create<State>()(
         settings: s.settings,
         currentAdmin: s.currentAdmin,
         audit: s.audit,
+        extraBurgers: s.extraBurgers,
       }),
     }
   )
