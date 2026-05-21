@@ -156,30 +156,31 @@ export function Product360({ src, alt, accent, frames, className = "" }: Props) 
 }
 
 // Vapor natural — três fluxos com timings, escalas e deslocamentos diferentes.
-// Inclina junto com a rotação e suaviza opacidade quando o produto vira de lado.
+// Aumenta opacidade e brilho para ficar visível mesmo durante a rotação.
 function Steam({ tilt, opacity }: { tilt: any; opacity: any }) {
   const wisps = [
-    { delay: 0,   dur: 3.6, x: -8, w: 10, h: 36, blur: "blur-md" },
-    { delay: 0.9, dur: 4.2, x: 0,  w: 14, h: 44, blur: "blur-lg" },
-    { delay: 1.7, dur: 3.2, x: 9,  w: 9,  h: 32, blur: "blur-md" },
+    { delay: 0,   dur: 4.0, x: -14, w: 18, h: 64, blur: "blur-xl" },
+    { delay: 0.6, dur: 4.6, x: 0,   w: 26, h: 80, blur: "blur-2xl" },
+    { delay: 1.4, dur: 3.6, x: 16,  w: 16, h: 58, blur: "blur-xl" },
+    { delay: 2.0, dur: 4.2, x: -4,  w: 14, h: 52, blur: "blur-lg" },
   ];
   return (
     <motion.div
-      className="pointer-events-none absolute left-1/2 top-[8%] -translate-x-1/2 mix-blend-screen"
+      className="pointer-events-none absolute left-1/2 -top-2 -translate-x-1/2 mix-blend-screen"
       style={{ rotate: tilt, opacity, transformOrigin: "50% 100%" }}
     >
-      <div className="relative h-16 w-24">
+      <div className="relative h-24 w-40">
         {wisps.map((w, i) => (
           <motion.span
             key={i}
-            className={`absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full bg-white/65 ${w.blur}`}
+            className={`absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full bg-white ${w.blur}`}
             style={{ width: w.w, height: w.h, x: w.x }}
-            initial={{ y: 8, opacity: 0, scaleY: 0.7, scaleX: 0.9 }}
+            initial={{ y: 10, opacity: 0, scaleY: 0.6, scaleX: 0.85 }}
             animate={{
-              y: [-2, -34, -70],
-              opacity: [0, 0.55, 0],
-              scaleY: [0.7, 1.05, 1.25],
-              scaleX: [0.9, 1.1, 1.45],
+              y: [0, -52, -110],
+              opacity: [0, 0.85, 0],
+              scaleY: [0.6, 1.15, 1.5],
+              scaleX: [0.85, 1.2, 1.7],
             }}
             transition={{ duration: w.dur, repeat: Infinity, delay: w.delay, ease: "easeOut" }}
           />
@@ -188,3 +189,4 @@ function Steam({ tilt, opacity }: { tilt: any; opacity: any }) {
     </motion.div>
   );
 }
+
