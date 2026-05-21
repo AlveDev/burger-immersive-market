@@ -138,9 +138,9 @@ export function Product360({ src, alt, accent, frames, className = "" }: Props) 
           <motion.img
             key={i}
             src={currentSrc}
-            alt={i === Math.floor(SLICE_COUNT / 2) ? alt : ""}
+            alt={i === CENTER_IDX ? alt : ""}
             draggable={false}
-            aria-hidden={i !== Math.floor(SLICE_COUNT / 2)}
+            aria-hidden={i !== CENTER_IDX}
             className="absolute inset-0 h-full w-full object-contain pointer-events-none"
             style={{
               transform: `translateZ(${s.z}px) scale(${s.scale})`,
