@@ -24,7 +24,8 @@ import type { Permission, Customer } from "@/data/types";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "Admin — MHouse Burguer" }] }),
-  validateSearch: (s: Record<string, unknown>) => ({ tab: (s.tab as string | undefined) }),
+  validateSearch: (s: Record<string, unknown>): { tab?: string } =>
+    (s.tab ? { tab: s.tab as string } : {}),
   component: Admin,
 });
 
